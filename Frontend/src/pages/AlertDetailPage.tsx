@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { ChartBar, History, Image as ImageIcon, ListOrdered, Sparkles, Table2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AssistantPanel } from '../components/AssistantPanel'
@@ -6,7 +6,7 @@ import { ImportanceChart, ProbabilityChart } from '../components/detailCharts'
 import { BackLink, FeatureTable, SourceTimeline } from '../components/DetailParts'
 import { FlowImageViewer } from '../components/FlowImageViewer'
 import { AlertStatusSelect } from '../components/Badges'
-import { Card, ClassDot, ErrorState, SeverityBadge, Skeleton } from '../components/ui'
+import { Card, ClassDot, ErrorState, PageHeader, SeverityBadge, Skeleton } from '../components/ui'
 import { getAlertDetail, updateAlertStatus } from '../services'
 import type { AlertDetail, AlertStatus } from '../types'
 
@@ -75,13 +75,17 @@ export function AlertDetailPage() {
 
   const { alert, flow } = d
   return (
-    <div className="space-y-4">
-      <BackLink />
+    <div className="space-y-5">
+      <PageHeader
+        crumbs={[{ label: 'Alerts', to: '/alerts' }, { label: alert.id }]}
+        title="Alert detail"
+        subtitle={`${alert.srcIp}:${alert.srcPort} → ${alert.dstIp}:${alert.dstPort} · ${alert.protocol}`}
+      />
 
-      <header className="glass-1 flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
+      <header className="glass-1 flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-2xl font-semibold"><ClassDot attackClass={alert.attackClass} /></h1>
+            <h2 className="font-display text-2xl font-semibold"><ClassDot attackClass={alert.attackClass} /></h2>
             <SeverityBadge severity={alert.severity} />
           </div>
           <p className="num flex flex-wrap gap-x-4 gap-y-1 text-fg-2">
@@ -89,27 +93,27 @@ export function AlertDetailPage() {
             <span>Confidence {(alert.confidence * 100).toFixed(1)}%</span>
             <span>{new Date(alert.timestamp).toISOString().replace('T', ' ').slice(0, 19)} UTC</span>
           </p>
-          <p className="num break-all text-muted">{alert.srcIp}:{alert.srcPort} → {alert.dstIp}:{alert.dstPort} · {alert.protocol}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AlertStatusSelect value={alert.status} onChange={changeStatus} disabled={saving} />
-          <button type="button" onClick={() => setAiOpen(true)} className="flex min-h-11 items-center gap-2 rounded-ctl bg-accent px-4 font-medium text-accent-fg">
-            <Sparkles size={16} aria-hidden />Analyze with AI
+          {/* AI element: rotating gradient border + sparkle icon. */}
+          <button type="button" onClick={() => setAiOpen(true)} className="ai-border flex min-h-11 items-center gap-2 rounded-ctl px-4 font-medium text-fg">
+            <Sparkles size={16} className="text-fg" aria-hidden />Analyze with AI
           </button>
         </div>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Flow as image"><FlowImageViewer detail={d} /></Card>
-        <Card title="NetFlow features"><FeatureTable features={d.features} /></Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Flow as image" icon={ImageIcon}><FlowImageViewer detail={d} /></Card>
+        <Card title="NetFlow features" icon={Table2}><FeatureTable features={d.features} /></Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Class probabilities"><ProbabilityChart prediction={d.prediction} /></Card>
-        <Card title="Feature importance (top 10)"><ImportanceChart allocations={d.allocations} /></Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Class probabilities" icon={ChartBar}><ProbabilityChart prediction={d.prediction} /></Card>
+        <Card title="Feature importance (top 10)" icon={ListOrdered}><ImportanceChart allocations={d.allocations} /></Card>
       </div>
 
-      <Card title={`Other flows from ${flow.srcIp}`}>
+      <Card title={`Other flows from ${flow.srcIp}`} icon={History}>
         <SourceTimeline srcIp={flow.srcIp} flows={d.related} currentId={flow.id} />
       </Card>
 

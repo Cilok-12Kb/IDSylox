@@ -6,7 +6,8 @@ import { CommandPalette } from '../components/CommandPalette'
 import { Logo } from '../components/Logo'
 import { Toasts } from '../components/Toasts'
 import { Topbar } from '../components/Topbar'
-import { Backdrop, useApplySolidSurfaces } from '../components/ui'
+import { Backdrop } from '../components/ui'
+import { useApplyPreferences } from '../theme/usePreferences'
 import { NAV_ITEMS } from './nav'
 
 const linkBase = 'flex min-h-11 items-center gap-3 rounded-ctl px-3 text-sm font-medium transition-colors'
@@ -26,11 +27,16 @@ function Sidebar() {
             to={to}
             end={to === '/'}
             title={label}
-            className={({ isActive }) => `${linkBase} justify-center xl:justify-start ${isActive ? 'bg-active text-fg shadow-[inset_2px_0_0_0_theme(colors.accent.DEFAULT)]' : 'text-fg-2 hover:bg-hover hover:text-fg'}`}
+            className={({ isActive }) => `${linkBase} relative justify-center xl:justify-start ${isActive ? 'bg-active text-fg' : 'text-fg-2 hover:bg-hover hover:text-fg'}`}
           >
-            <Icon size={18} aria-hidden />
-            <span className="hidden xl:inline">{label}</span>
-            <span className="sr-only xl:hidden">{label}</span>
+            {({ isActive }) => (
+              <>
+                {isActive && <span className="grad-line-y absolute inset-y-2 left-0 w-0.5 rounded-full" aria-hidden />}
+                <Icon size={18} aria-hidden />
+                <span className="hidden xl:inline">{label}</span>
+                <span className="sr-only xl:hidden">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -43,7 +49,7 @@ function BottomTabs() {
   const [moreOpen, setMoreOpen] = useState(false)
   const primary = NAV_ITEMS.filter((n) => n.primary)
   const more = NAV_ITEMS.filter((n) => !n.primary)
-  const tab = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]'
+  const tab = 'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]'
   return (
     <nav className="glass-2 fixed inset-x-0 bottom-0 z-20 !rounded-none !border-x-0 !border-b-0 md:hidden" aria-label="Main">
       {moreOpen && (
@@ -57,8 +63,13 @@ function BottomTabs() {
       )}
       <div className="flex">
         {primary.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'} onClick={() => setMoreOpen(false)} className={({ isActive }) => `${tab} ${isActive ? 'text-fg shadow-[inset_0_2px_0_0_theme(colors.accent.DEFAULT)]' : 'text-dim'}`}>
-            <Icon size={20} aria-hidden />{label}
+          <NavLink key={to} to={to} end={to === '/'} onClick={() => setMoreOpen(false)} className={({ isActive }) => `${tab} ${isActive ? 'text-fg' : 'text-dim'}`}>
+            {({ isActive }) => (
+              <>
+                {isActive && <span className="grad-line-x absolute inset-x-4 top-0 h-0.5 rounded-full" aria-hidden />}
+                <Icon size={20} aria-hidden />{label}
+              </>
+            )}
           </NavLink>
         ))}
         <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={`${tab} ${moreOpen ? 'text-fg' : 'text-dim'}`}>
@@ -72,7 +83,7 @@ function BottomTabs() {
 export function MainLayout() {
   const { pathname } = useLocation()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  useApplySolidSurfaces()
+  useApplyPreferences()
   const closePalette = useCallback(() => setPaletteOpen(false), [])
 
   useEffect(() => {

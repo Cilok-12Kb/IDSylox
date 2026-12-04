@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Bell } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AlertFilters } from '../components/AlertFilters'
 import { AlertsTable } from '../components/AlertsTable'
-import { EmptyState, ErrorState, Skeleton } from '../components/ui'
+import { EmptyState, ErrorState, Skeleton, PageHeader } from '../components/ui'
 import { getAlerts } from '../services'
 import type { Alert, AlertQuery, AlertSortKey, Page } from '../types'
 
@@ -63,10 +63,7 @@ export function AlertsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Alerts</h1>
-        <p className="text-muted">Detections from the CNN classifier. Open one for flow image and explainability.</p>
-      </div>
+      <PageHeader icon={Bell} title="Alerts" subtitle="Detections from the CNN classifier. Open one for flow image and explainability." />
       <AlertFilters q={q} search={search} ip={ip} onSearch={setSearch} onIp={setIp} onPatch={patch} />
 
       {failed ? (

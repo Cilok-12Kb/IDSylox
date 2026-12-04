@@ -1,6 +1,7 @@
+import { ShieldAlert } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ClassDot, EmptyState, ErrorState, SeverityBadge, Skeleton } from '../components/ui'
+import { ClassDot, EmptyState, ErrorState, SeverityBadge, Skeleton, PageHeader } from '../components/ui'
 import { IncidentStatusBadge } from '../components/Badges'
 import { INCIDENT_STATUS_LABEL, INCIDENT_STATUSES, SEVERITIES, SEVERITY_LABEL } from '../constants'
 import { getIncidents } from '../services'
@@ -23,10 +24,7 @@ export function IncidentsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Incidents</h1>
-        <p className="text-muted">Correlated alerts and saved AI incident reports.</p>
-      </div>
+      <PageHeader icon={ShieldAlert} title="Incidents" subtitle="Correlated alerts and saved AI incident reports." />
 
       <div className="glass-1 grid gap-3 p-4 sm:grid-cols-3">
         <select aria-label="Status" className={ctl} value={q.status ?? ''} onChange={(e) => setQ({ ...q, status: (e.target.value || undefined) as IncidentStatus | undefined })}>

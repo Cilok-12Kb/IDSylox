@@ -8,6 +8,8 @@ export function Backdrop() {
       <div className="app-glow app-glow-1" />
       <div className="app-glow app-glow-2" />
       <div className="app-glow app-glow-3" />
+      <div className="app-glow app-tint-1" />
+      <div className="app-glow app-tint-2" />
       <div className="app-grid" />
       <div className="app-noise" />
     </div>

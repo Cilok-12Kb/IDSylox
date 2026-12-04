@@ -1,7 +1,8 @@
+import { Network } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { NetworkMap } from '../components/NetworkMap'
-import { Card, ClassDot, ErrorState, SeverityBadge, Skeleton } from '../components/ui'
+import { Card, ClassDot, ErrorState, SeverityBadge, Skeleton, PageHeader } from '../components/ui'
 import { getTopology } from '../services'
 import type { NetworkNode, NetworkTopology } from '../types'
 
@@ -67,10 +68,7 @@ export function NetworkPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Network</h1>
-        <p className="text-muted">Lab topology (192.168.56.0/24). Click a node for host details.</p>
-      </div>
+      <PageHeader icon={Network} title="Network" subtitle="Lab topology (192.168.56.0/24). Click a node for host details." />
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <div className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">

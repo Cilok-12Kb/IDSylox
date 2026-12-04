@@ -88,7 +88,7 @@ export function ChatView({ alertId, onReportSaved }: Props) {
         )}
         {messages.map((m) =>
           m.role === 'user' ? (
-            <div key={m.id} className="ml-auto max-w-[85%] rounded-card bg-accent px-3 py-2 text-accent-fg">{m.content}</div>
+            <div key={m.id} className="ml-auto max-w-[85%] rounded-card btn-primary px-3 py-2">{m.content}</div>
           ) : (
             <div key={m.id} className="space-y-2">
               <AssistantBubble m={m} onTick={scroll} />
@@ -116,7 +116,7 @@ export function ChatView({ alertId, onReportSaved }: Props) {
         </div>
         <form onSubmit={(e) => { e.preventDefault(); void send(input) }} className="flex gap-2">
           <input aria-label="Message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask the assistant…" className="min-h-11 min-w-0 flex-1 glass-ctl px-3 text-fg placeholder:text-muted" />
-          <button type="submit" aria-label="Send" disabled={busy || !input.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl bg-accent text-accent-fg disabled:opacity-50"><Send size={18} aria-hidden /></button>
+          <button type="submit" aria-label="Send" disabled={busy || !input.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center btn-primary rounded-ctl disabled:opacity-50"><Send size={18} aria-hidden /></button>
         </form>
         <p className="text-center text-[11px] text-muted">Powered by Gemini (mock)</p>
       </div>

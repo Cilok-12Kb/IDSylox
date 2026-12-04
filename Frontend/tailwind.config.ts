@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss'
 import plugin from 'tailwindcss/plugin.js'
 import { classColors } from './src/constants/classes.ts'
-import { backdrop, colors, glass } from './src/theme/tokens.ts'
+import { accent, backdrop, colors, glass, motionTokens } from './src/theme/tokens.ts'
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -20,7 +20,7 @@ export default {
         muted: colors.muted,
         dim: colors.dim,
         benign: colors.benign,
-        accent: { DEFAULT: colors.accent, fg: colors.accentFg },
+        accent: { DEFAULT: colors.accent, fg: colors.accentFg, from: accent.from, to: accent.to },
         sev: {
           'critical-fg': colors.sev.critical.fg,
           'critical-bg': colors.sev.critical.bg,
@@ -39,6 +39,10 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         display: ['"Space Grotesk"', 'Inter', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+      },
+      backgroundImage: {
+        'accent-grad': `linear-gradient(135deg, ${accent.from}, ${accent.to})`,
+        'accent-grad-solid': `linear-gradient(135deg, ${accent.solidFrom}, ${accent.solidTo})`,
       },
       boxShadow: {
         glass: glass.shadow,
@@ -69,6 +73,18 @@ export default {
           '--glow-1': backdrop.glow1,
           '--glow-2': backdrop.glow2,
           '--glow-3': backdrop.glow3,
+          '--tint-cyan': backdrop.tintCyan,
+          '--tint-violet': backdrop.tintViolet,
+          '--accent-from': accent.from,
+          '--accent-to': accent.to,
+          '--accent-solid-from': accent.solidFrom,
+          '--accent-solid-to': accent.solidTo,
+          '--accent-glow-from': accent.glowFrom,
+          '--accent-glow-to': accent.glowTo,
+          '--dur-fast': `${motionTokens.fast}ms`,
+          '--dur-base': `${motionTokens.base}ms`,
+          '--dur-slow': `${motionTokens.slow}ms`,
+          '--ease': `cubic-bezier(${motionTokens.ease.join(',')})`,
           '--grid-line': backdrop.grid,
           '--glass-1-bg': glass.l1.bg,
           '--glass-1-blur': glass.l1.blur,

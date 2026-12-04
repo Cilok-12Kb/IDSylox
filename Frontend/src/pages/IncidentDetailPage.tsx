@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { IncidentStatusBadge } from '../components/Badges'
 import { INCIDENT_STATUS_LABEL, INCIDENT_STATUSES } from '../constants'
 import { Markdown } from '../components/Markdown'
-import { Card, ClassDot, ErrorState, SeverityBadge, Skeleton } from '../components/ui'
+import { Card, ClassDot, ErrorState, SeverityBadge, Skeleton, PageHeader } from '../components/ui'
 import { getIncidentDetail, updateIncidentStatus } from '../services'
 import type { IncidentDetail, IncidentStatus } from '../types'
 
@@ -43,14 +43,14 @@ export function IncidentDetailPage() {
 
   const { incident: i, alerts } = data
   return (
-    <article className="space-y-4 print-area">
-      <Link to="/incidents" className="no-print inline-flex min-h-11 items-center text-fg hover:underline">← Back to incidents</Link>
+    <article className="space-y-5 print-area">
+      <PageHeader crumbs={[{ label: 'Incidents', to: '/incidents' }, { label: i.id }]} title="Incident detail" subtitle={`${i.attackClass} · ${i.id}`} />
 
-      <header className="glass-1 flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between">
+      <header className="glass-1 flex flex-col gap-4 p-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
           <p className="print-only text-xs">IDSylox — Incident Report</p>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-2xl font-semibold"><ClassDot attackClass={i.attackClass} /></h1>
+            <h2 className="font-display text-2xl font-semibold"><ClassDot attackClass={i.attackClass} /></h2>
             <SeverityBadge severity={i.severity} />
             <IncidentStatusBadge status={i.status} />
           </div>
@@ -63,7 +63,7 @@ export function IncidentDetailPage() {
           <select aria-label="Incident status" value={i.status} onChange={(e) => void setStatus(e.target.value as IncidentStatus)} className="min-h-11 glass-ctl px-3">
             {INCIDENT_STATUSES.map((s) => <option key={s} value={s}>{INCIDENT_STATUS_LABEL[s]}</option>)}
           </select>
-          <button type="button" onClick={() => window.print()} className="flex min-h-11 items-center gap-2 rounded-ctl bg-accent px-4 font-medium text-accent-fg">
+          <button type="button" onClick={() => window.print()} className="btn-primary flex min-h-11 items-center gap-2 rounded-ctl px-4 font-medium">
             <Printer size={16} aria-hidden />Export PDF
           </button>
         </div>
@@ -88,7 +88,7 @@ export function IncidentDetailPage() {
       {i.report && <Card title="AI report"><Markdown source={i.report} /></Card>}
 
       <Card title={`Alerts (${alerts.length})`}>
-        <div className="-mx-4 overflow-x-auto">
+        <div className="-mx-5 overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-panel text-xs uppercase text-muted">
               <tr className="border-b border-line">{['Alert', 'Time (UTC)', 'Source → Destination', 'Proto', 'Conf.'].map((h) => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>

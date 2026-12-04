@@ -69,4 +69,30 @@ export const backdrop = {
   glow2: 'rgba(82,82,91,0.35)',
   glow3: 'rgba(255,255,255,0.08)',
   grid: 'rgba(255,255,255,0.035)',
+  // Faint colored lights so the glass picks up a subtle tint. Black stays dominant.
+  tintCyan: 'rgba(34,211,238,0.10)',
+  tintViolet: 'rgba(167,139,250,0.10)',
+} as const
+
+/**
+ * Accent gradient cyan -> violet. Rules:
+ * - bright (from/to): glow, gradient borders, active indicators, focus, LARGE text (>= 24px), progress.
+ * - solid (solidFrom/solidTo): ONLY as the background of primary buttons (white text, contrast >= 4.5:1).
+ * - never a flat dot; never small text. Data colors (classes, severity, colors.data) are unaffected.
+ */
+export const accent = {
+  from: '#22D3EE',
+  to: '#A78BFA',
+  solidFrom: '#0E7490',
+  solidTo: '#6D28D9',
+  glowFrom: 'rgba(34,211,238,0.35)',
+  glowTo: 'rgba(167,139,250,0.35)',
+} as const
+
+/** Motion tokens (ms) and easing, shared by CSS variables and the motion library. */
+export const motionTokens = {
+  fast: 150,
+  base: 220,
+  slow: 400,
+  ease: [0.22, 1, 0.36, 1],
 } as const

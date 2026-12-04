@@ -1,7 +1,8 @@
+import { Cpu } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HostStatusBadge } from '../components/Badges'
-import { Card, EmptyState, ErrorState, Skeleton } from '../components/ui'
+import { Card, EmptyState, ErrorState, Skeleton, PageHeader } from '../components/ui'
 import { getHosts } from '../services'
 import type { Host } from '../types'
 
@@ -17,10 +18,7 @@ export function HostsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Hosts</h1>
-        <p className="text-muted">Machines seen in the lab network (192.168.56.0/24).</p>
-      </div>
+      <PageHeader icon={Cpu} title="Hosts" subtitle="Machines seen in the lab network (192.168.56.0/24)." />
       {err ? (
         <ErrorState message={err} onRetry={() => { setErr(null); load() }} />
       ) : !hosts ? (

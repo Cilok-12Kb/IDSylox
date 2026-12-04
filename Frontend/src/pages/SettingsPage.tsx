@@ -1,7 +1,9 @@
+import { Settings } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiKeyField } from '../components/ApiKeyField'
 import { Toggle } from '../components/Toggle'
-import { Card, ErrorState, Skeleton, useSolidSurfaces } from '../components/ui'
+import { usePreference, useSystemReducedMotion } from '../theme/usePreferences'
+import { Card, ErrorState, Skeleton, PageHeader } from '../components/ui'
 import { getSettings, updateSettings } from '../services'
 import type { AppSettings, SettingsData, ThemePref } from '../types'
 
@@ -14,7 +16,10 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [apiKey, setApiKey] = useState('')
-  const [solid, setSolid] = useSolidSurfaces()
+  const [solid, setSolid] = usePreference('solidSurfaces')
+  const [reduceMotion, setReduceMotion] = usePreference('reduceMotion')
+  const [waterEffects, setWaterEffects] = usePreference('waterEffects')
+  const systemReduced = useSystemReducedMotion()
 
   const load = useCallback(() => {
     getSettings().then((d) => { setData(d); setDraft(d.settings) }, (e: Error) => setErr(e.message))
@@ -57,10 +62,7 @@ export function SettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Settings</h1>
-        <p className="text-muted">Dummy settings. Nothing here affects a real sensor yet.</p>
-      </div>
+      <PageHeader icon={Settings} title="Settings" subtitle="Dummy settings. Nothing here affects a real sensor yet." />
 
       <Card title="Monitoring">
         <div className="space-y-4">
@@ -98,11 +100,13 @@ export function SettingsPage() {
         <p className="mt-2 text-xs text-muted">Dummy: only the dark theme is designed (PRD §11); light has no styles yet.</p>
         <div className="mt-3 border-t border-line pt-3">
           <Toggle label="Kurangi transparansi" hint="Ganti semua permukaan kaca menjadi solid (lebih mudah dibaca, lebih ringan)" checked={solid} onChange={setSolid} />
+          <Toggle label="Kurangi animasi" hint={systemReduced ? 'Sistem Anda sudah meminta animasi dikurangi; pengaturan ini tetap dihormati.' : 'Matikan semua animasi dan transisi'} checked={reduceMotion} onChange={setReduceMotion} />
+          <Toggle label="Efek gelembung & air" hint="Gelembung latar, riak, dan cairan pada indikator" checked={waterEffects} onChange={setWaterEffects} />
         </div>
       </Card>
 
       <div className="flex items-center gap-3">
-        <button type="button" disabled={saving} onClick={() => void save()} className="min-h-11 rounded-ctl bg-accent px-5 font-medium text-accent-fg disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
+        <button type="button" disabled={saving} onClick={() => void save()} className="min-h-11 btn-primary rounded-ctl px-5 font-medium disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
         {notice && <p role="status" className="text-ok-fg">{notice}</p>}
       </div>
     </div>

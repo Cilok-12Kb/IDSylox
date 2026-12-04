@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, Waypoints } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ClassDot, EmptyState, ErrorState, Skeleton } from '../components/ui'
+import { ClassDot, EmptyState, ErrorState, Skeleton, PageHeader } from '../components/ui'
 import { getFlows } from '../services'
 import { ATTACK_CLASSES, type AttackClass, type Flow, type FlowQuery, type Page } from '../types'
 
@@ -40,10 +40,7 @@ export function FlowsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Flows</h1>
-        <p className="text-muted">Network flows and the model's prediction for each.</p>
-      </div>
+      <PageHeader icon={Waypoints} title="Flows" subtitle="Network flows and the model's prediction for each." />
 
       <div className="glass-1 grid gap-3 p-4 sm:grid-cols-3">
         <label className="relative sm:col-span-2">

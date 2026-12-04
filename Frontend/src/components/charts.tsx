@@ -49,11 +49,12 @@ export function ClassDonut({ data }: { data: { attackClass: AttackClass; count: 
   const sorted = [...data].sort((a, b) => ATTACK_CLASSES.indexOf(a.attackClass) - ATTACK_CLASSES.indexOf(b.attackClass))
   if (total === 0) return <p className="py-8 text-center text-muted">No flows yet.</p>
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+    <div className="flex flex-col items-center gap-5">
       <div className="relative h-44 w-44 shrink-0" role="img" aria-label="Attack class distribution">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={sorted} dataKey="count" nameKey="attackClass" innerRadius={52} outerRadius={80} paddingAngle={2} stroke="none">
+            {/* Tooltip shows the class name next to its color (never a color alone). */}
+            <Pie data={sorted} dataKey="count" nameKey="attackClass" innerRadius={52} outerRadius={80} paddingAngle={2} stroke="none" isAnimationActive={false}>
               {sorted.map((d) => (
                 <Cell key={d.attackClass} fill={classColors[d.attackClass]} />
               ))}
@@ -62,18 +63,18 @@ export function ClassDonut({ data }: { data: { attackClass: AttackClass; count: 
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="num text-lg font-semibold">{total.toLocaleString('en-US')}</span>
+          <span className="font-display text-2xl font-semibold tabular-nums">{total.toLocaleString('en-US')}</span>
           <span className="text-xs text-muted">flows</span>
         </div>
       </div>
-      <ul className="grid w-full grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+      <ul className="grid w-full grid-cols-1 gap-x-6 gap-y-2 text-xs min-[420px]:grid-cols-2">
         {sorted.map((d) => (
-          <li key={d.attackClass} className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-fg-2">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: classColors[d.attackClass] }} aria-hidden />
-              {d.attackClass}
+          <li key={d.attackClass} className="flex min-w-0 items-center justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-2 text-fg-2">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: classColors[d.attackClass] }} aria-hidden />
+              <span className="truncate">{d.attackClass}</span>
             </span>
-            <span className="num text-muted">{d.count}</span>
+            <span className="num shrink-0 text-muted">{d.count}</span>
           </li>
         ))}
       </ul>

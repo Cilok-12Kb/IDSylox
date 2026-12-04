@@ -1,6 +1,7 @@
+import { BrainCircuit } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ConfusionMatrix } from '../components/ConfusionMatrix'
-import { Card, ClassDot, ErrorState, Skeleton } from '../components/ui'
+import { Card, ClassDot, ErrorState, Skeleton, PageHeader } from '../components/ui'
 import { getModelInfo } from '../services'
 import type { ModelInfo } from '../types'
 
@@ -29,10 +30,7 @@ export function ModelPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Model</h1>
-        <p className="text-muted">Detection model information. <span className="text-sev-medium-fg">Placeholder values — real numbers come from the research model.</span></p>
-      </div>
+      <PageHeader icon={BrainCircuit} title="Model" subtitle={<>Detection model information. <span className="text-sev-medium-fg">Placeholder values — real numbers come from the research model.</span></>} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Fact k="Name / version" v={`${m.name} · ${m.version}`} />
@@ -53,7 +51,7 @@ export function ModelPage() {
       </div>
 
       <Card title="Per-class metrics (test set)">
-        <div className="-mx-4 overflow-x-auto">
+        <div className="-mx-5 overflow-x-auto">
           <table className="w-full min-w-[560px] text-left">
             <thead className="bg-panel text-xs uppercase text-muted">
               <tr className="border-b border-line">
@@ -80,7 +78,7 @@ export function ModelPage() {
         <Card title="Confusion matrix"><ConfusionMatrix matrix={m.confusion} /></Card>
         <Card title="Architecture">
           <p className="mb-3 text-muted">Input: <span className="num text-fg-2">{m.architecture.input}</span></p>
-          <div className="-mx-4 overflow-x-auto">
+          <div className="-mx-5 overflow-x-auto">
             <table className="w-full min-w-[460px] text-left">
               <thead className="bg-panel text-xs uppercase text-muted">
                 <tr className="border-b border-line">
