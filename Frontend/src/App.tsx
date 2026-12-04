@@ -1,7 +1,11 @@
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { PageSkeleton } from './components/ui'
+import { AuthProvider } from './auth/AuthProvider'
+import { ProtectedRoute } from './auth/ProtectedRoute'
+import { RouteLoader } from './components/brand/LogoLoader'
+import { SplashScreen } from './components/brand/SplashScreen'
 import { MainLayout } from './layouts/MainLayout'
+import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 // Route-level code splitting keeps the initial bundle small (Recharts is heavy).
@@ -17,27 +21,35 @@ const ModelPage = lazy(() => import('./pages/ModelPage').then((m) => ({ default:
 const AssistantPage = lazy(() => import('./pages/AssistantPage').then((m) => ({ default: m.AssistantPage })))
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<div className="p-6"><PageSkeleton /></div>}>
-        <Routes>
-          <Route element={<MainLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="alerts" element={<AlertsPage />} />
-            <Route path="alerts/:id" element={<AlertDetailPage />} />
-            <Route path="incidents" element={<IncidentsPage />} />
-            <Route path="incidents/:id" element={<IncidentDetailPage />} />
-            <Route path="network" element={<NetworkPage />} />
-            <Route path="flows" element={<FlowsPage />} />
-            <Route path="hosts" element={<HostsPage />} />
-            <Route path="model" element={<ModelPage />} />
-            <Route path="assistant" element={<AssistantPage />} />
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route path="login" element={<LoginPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<MainLayout />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="alerts" element={<AlertsPage />} />
+                <Route path="alerts/:id" element={<AlertDetailPage />} />
+                <Route path="incidents" element={<IncidentsPage />} />
+                <Route path="incidents/:id" element={<IncidentDetailPage />} />
+                <Route path="network" element={<NetworkPage />} />
+                <Route path="flows" element={<FlowsPage />} />
+                <Route path="hosts" element={<HostsPage />} />
+                <Route path="model" element={<ModelPage />} />
+                <Route path="assistant" element={<AssistantPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Route>
+          </Routes>
+        </Suspense>
+        <SplashScreen />
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
+

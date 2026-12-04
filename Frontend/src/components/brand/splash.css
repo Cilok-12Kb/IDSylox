@@ -1,0 +1,148 @@
+/*
+ * IDSylox Pixel Shield animations (ported from docs/idsylox-loader-reference.html).
+ * Every class/keyframe is prefixed "splash-" to avoid collisions.
+ * Sequence (Adaptive-Resolution meaning): shield outline -> important 2x2 blocks (.splash-b, delay 0.45s+)
+ * -> regular 1x1 pixels (.splash-s, delay 1.16s+, diagonal wave) -> wordmark -> scan line.
+ * Modes on the <svg>:  .splash-loop  full 4.8 s cycle, repeats (reference)
+ *                      .splash-intro one-shot, ends on the complete logo (fill-mode both)
+ *                      .splash-idle  complete logo + slow scan line (no dissolve)
+ */
+.splash-lg .splash-sh {
+  fill: #0a0a0a;
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.splash-lg rect.splash-b,
+.splash-lg rect.splash-s {
+  opacity: var(--o);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.splash-lg rect.splash-b { rx: 2px; }
+.splash-lg rect.splash-s { rx: 0.9px; }
+
+/* ---- loop: identical to the reference ---- */
+.splash-loop .splash-sh { animation: splash-draw 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+.splash-loop rect.splash-b,
+.splash-loop rect.splash-s { animation: splash-pop 4.8s cubic-bezier(0.22, 1, 0.36, 1) var(--d) infinite both; }
+.splash-loop .splash-scan { animation: splash-scan 4.8s ease-in-out infinite both; }
+[data-splash='loop'] .splash-wm { animation: splash-rise 4.8s cubic-bezier(0.22, 1, 0.36, 1) 1.3s infinite both; }
+[data-splash='loop'] .splash-bar { animation: splash-load 4.8s cubic-bezier(0.65, 0, 0.35, 1) infinite both; }
+
+/* ---- intro: one pass, no dissolve phase, stays complete ---- */
+.splash-intro .splash-sh { animation: splash-draw-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.splash-intro rect.splash-b,
+.splash-intro rect.splash-s { animation: splash-pop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--d) both; }
+.splash-intro .splash-scan { animation: splash-scan-once 0.9s ease-in-out 1.4s both; }
+[data-splash='intro'] .splash-wm { animation: splash-rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 1.3s both; }
+[data-splash='intro'] .splash-bar { animation: splash-load-in 2.3s cubic-bezier(0.65, 0, 0.35, 1) both; }
+
+/* ---- idle: complete logo, slow scan ---- */
+.splash-idle .splash-scan { animation: splash-scan-idle 6s ease-in-out infinite both; }
+
+.splash-bub {
+  position: absolute;
+  bottom: -20px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.35), rgba(34, 211, 238, 0.06) 45%, transparent 70%);
+  animation: splash-bub var(--t) linear var(--d) infinite both;
+}
+
+/* Full-screen splash container; fade-out 300 ms */
+.splash-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: Inter, system-ui, sans-serif;
+  color: #fafafa;
+  background:
+    radial-gradient(560px 400px at 12% 8%, rgba(34, 211, 238, 0.1), transparent 70%),
+    radial-gradient(560px 400px at 90% 95%, rgba(167, 139, 250, 0.1), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 48px 48px,
+    #050505;
+  transition: opacity 0.3s ease;
+}
+.splash-root.splash-leaving { opacity: 0; pointer-events: none; }
+.splash-bar { transform-origin: left; }
+
+@keyframes splash-draw {
+  0% { stroke-dashoffset: 1; fill-opacity: 0; opacity: 1; }
+  16% { stroke-dashoffset: 0; fill-opacity: 1; }
+  88% { opacity: 1; }
+  98%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes splash-pop {
+  0% { opacity: 0; transform: scale(0.3); }
+  10% { opacity: var(--o); transform: scale(1); }
+  55% { opacity: var(--o); transform: scale(1); }
+  62%, 100% { opacity: 0; transform: scale(0.6); }
+}
+@keyframes splash-scan {
+  0%, 38% { transform: translateY(-14px); opacity: 0; }
+  42% { opacity: 1; }
+  68% { transform: translateY(92px); opacity: 1; }
+  72%, 100% { transform: translateY(92px); opacity: 0; }
+}
+@keyframes splash-rise {
+  0% { opacity: 0; transform: translateY(10px); }
+  10% { opacity: 1; transform: none; }
+  62% { opacity: 1; transform: none; }
+  70%, 100% { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes splash-load {
+  0% { transform: scaleX(0); }
+  80% { transform: scaleX(1); opacity: 1; }
+  92%, 100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes splash-bub {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translate(12px, calc(var(--rise, 420px) * -1)) scale(1.25); opacity: 0; }
+}
+/* intro variants: same motion, but they stop on the finished state */
+@keyframes splash-draw-in {
+  0% { stroke-dashoffset: 1; fill-opacity: 0; }
+  100% { stroke-dashoffset: 0; fill-opacity: 1; }
+}
+@keyframes splash-pop-in {
+  0% { opacity: 0; transform: scale(0.3); }
+  100% { opacity: var(--o); transform: scale(1); }
+}
+@keyframes splash-scan-once {
+  0% { transform: translateY(-14px); opacity: 0; }
+  15% { opacity: 1; }
+  85% { transform: translateY(92px); opacity: 1; }
+  100% { transform: translateY(92px); opacity: 0; }
+}
+@keyframes splash-rise-in {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes splash-load-in {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+@keyframes splash-scan-idle {
+  0%, 30% { transform: translateY(-14px); opacity: 0; }
+  38% { opacity: 1; }
+  80% { transform: translateY(92px); opacity: 1; }
+  88%, 100% { transform: translateY(92px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-lg *,
+  .splash-wm,
+  .splash-bar,
+  .splash-bub { animation: none !important; }
+}
+html[data-reduce-motion='true'] .splash-lg *,
+html[data-reduce-motion='true'] .splash-wm,
+html[data-reduce-motion='true'] .splash-bar,
+html[data-reduce-motion='true'] .splash-bub { animation: none !important; }
+.splash-lg .splash-scan { opacity: 0; }
+

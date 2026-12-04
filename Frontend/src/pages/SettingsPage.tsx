@@ -1,6 +1,8 @@
 import { Settings } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import pkg from '../../package.json'
 import { ApiKeyField } from '../components/ApiKeyField'
+import { Logo } from '../components/Logo'
 import { Toggle } from '../components/Toggle'
 import { usePreference, useSystemReducedMotion } from '../theme/usePreferences'
 import { Card, ErrorState, Skeleton, PageHeader } from '../components/ui'
@@ -102,6 +104,23 @@ export function SettingsPage() {
           <Toggle label="Kurangi transparansi" hint="Ganti semua permukaan kaca menjadi solid (lebih mudah dibaca, lebih ringan)" checked={solid} onChange={setSolid} />
           <Toggle label="Kurangi animasi" hint={systemReduced ? 'Sistem Anda sudah meminta animasi dikurangi; pengaturan ini tetap dihormati.' : 'Matikan semua animasi dan transisi'} checked={reduceMotion} onChange={setReduceMotion} />
           <Toggle label="Efek gelembung & air" hint="Gelembung latar, riak, dan cairan pada indikator" checked={waterEffects} onChange={setWaterEffects} />
+        </div>
+      </Card>
+
+      <Card title="About IDSylox">
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
+          <Logo variant="stacked" size={96} tagline />
+          <div className="space-y-3 text-fg-2">
+            <p className="num text-xs text-muted">Version {pkg.version}</p>
+            <p>
+              The Pixel Shield is the model&apos;s own input. Large 2×2 blocks in the top-left are the most important
+              features; every other feature takes a single pixel — the adaptive-resolution, importance-weighted pixel
+              allocation behind IDSylox&apos;s CNN.
+            </p>
+            <p className="text-xs text-muted">
+              Research: adaptive-resolution flow-as-image network intrusion detection (NF-UNSW-NB15-v3).
+            </p>
+          </div>
         </div>
       </Card>
 

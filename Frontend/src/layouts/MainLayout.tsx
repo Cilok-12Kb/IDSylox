@@ -56,8 +56,8 @@ function Sidebar() {
   return (
     <aside className="glass-2 hidden w-16 shrink-0 flex-col !rounded-none !border-y-0 !border-l-0 md:flex xl:w-60">
       <div className="flex h-16 items-center justify-center border-b border-line xl:justify-start xl:px-4">
-        <span className="xl:hidden"><Logo compact /></span>
-        <span className="hidden xl:block"><Logo /></span>
+        <span className="xl:hidden"><Logo variant="mark" /></span>
+        <span className="hidden xl:block"><Logo variant="horizontal" size={28} /></span>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto p-2 xl:p-3" aria-label="Main">
         {NAV_ITEMS.map((item) => <SideLink key={item.to} {...item} />)}

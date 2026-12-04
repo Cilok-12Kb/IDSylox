@@ -329,3 +329,11 @@ export type SettingsUpdate = Partial<Omit<AppSettings, 'geminiKeyConfigured'>> &
   /** Write-only. Sent to the backend once; never stored or read back by the frontend. */
   geminiApiKey?: string
 }
+
+/** Authenticated user (auth service). */
+export interface User {
+  id: string
+  name: string
+  email: string
+  role: 'admin' | 'analyst'
+}

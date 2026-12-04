@@ -1,8 +1,10 @@
-import { Bell, Radio, Search } from 'lucide-react'
+import { Bell, LogOut, Radio, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/context'
 import { SEVERITY_TEXT } from '../constants'
 import { useAsync } from '../hooks/useAsync'
-import { getCurrentUser, getNotifications, getSensorStatus } from '../services'
+import { getNotifications, getSensorStatus } from '../services'
 import { Logo } from './Logo'
 import { GooLive } from './ui'
 
@@ -64,14 +66,68 @@ function Notifications() {
   )
 }
 
+function ProfileMenu() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [])
+  if (!user) return null
+  const signOut = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        aria-label="Account menu"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 items-center gap-2.5 rounded-ctl px-1 hover:bg-hover"
+      >
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-active font-medium text-fg-2" aria-hidden>
+          {user.name.charAt(0)}
+        </span>
+        <span className="hidden text-left leading-tight md:block">
+          <span className="block font-medium">{user.name}</span>
+          <span className="block text-xs capitalize text-muted">{user.role}</span>
+        </span>
+      </button>
+      {open && (
+        <div role="menu" className="glass-pop absolute right-0 z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden">
+          <div className="border-b border-line px-4 py-3">
+            <p className="font-medium">{user.name}</p>
+            <p className="truncate text-xs text-muted">{user.email}</p>
+            <span className="mt-2 inline-block rounded-full bg-active px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-fg-2">{user.role}</span>
+          </div>
+          <button type="button" role="menuitem" onClick={() => void signOut()} className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-fg-2 hover:bg-hover hover:text-fg">
+            <LogOut size={16} aria-hidden /> Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { data: sensor } = useAsync(getSensorStatus)
-  const { data: user } = useAsync(getCurrentUser)
   const live = sensor?.state === 'live'
   return (
     <header className="glass-2 sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 !rounded-none !border-x-0 !border-t-0 px-4 lg:px-6">
       <div className="lg:hidden">
-        <Logo />
+        <Logo variant="mark" />
       </div>
       <div
         className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium lg:flex ${live ? 'bg-ok-bg text-ok-fg' : 'bg-flagged-bg text-flagged-fg'}`}
@@ -100,18 +156,7 @@ export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
         </button>
         <Clock />
         <Notifications />
-        <div className="flex items-center gap-2.5">
-          <span
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-active font-medium text-fg-2"
-            aria-hidden
-          >
-            {user?.name.charAt(0) ?? '?'}
-          </span>
-          <div className="hidden leading-tight md:block">
-            <p className="font-medium">{user?.name ?? '…'}</p>
-            <p className="text-xs capitalize text-muted">{user?.role}</p>
-          </div>
-        </div>
+        <ProfileMenu />
       </div>
     </header>
   )
