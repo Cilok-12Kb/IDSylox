@@ -1,88 +1,158 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { PADDING_OWNER, featureBox, featureIndexByName, ownerGrid, pixelMap, tierLabel } from '../constants/pixelMap'
+import { colors } from '../theme/tokens'
 import type { AlertDetail } from '../types'
 import { drawFlowImage } from './drawFlowImage'
+import { Toggle } from './Toggle'
 
-type Mode = 'weighted' | 'uniform'
-const SIZE = 384
+/** Integer scale: one model pixel = SCALE × SCALE canvas pixels. */
+const SCALE = 10
+/** Gutter around the image so outlines sit outside the pixel area. */
+const GUTTER = 6
+const CANVAS_W = pixelMap.imgCols * SCALE + GUTTER * 2
+const CANVAS_H = pixelMap.imgRows * SCALE + GUTTER * 2
 
-export function FlowImageViewer({ detail }: { detail: AlertDetail }) {
-  const { image, allocations } = detail
-  const [mode, setMode] = useState<Mode>('weighted')
-  const [hover, setHover] = useState<{ idx: number; x: number; y: number } | null>(null)
-  const ref = useRef<HTMLCanvasElement>(null)
-  const owner = mode === 'weighted' ? image.ownerWeighted : image.ownerUniform
+interface Hover {
+  row: number
+  col: number
+  x: number
+  y: number
+}
 
+/** Rectangle just OUTSIDE (x, y, w, h), in image coordinates. */
+function outlineOutside(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string, lw: number) {
+  ctx.strokeStyle = color
+  ctx.lineWidth = lw
+  ctx.strokeRect(GUTTER + x - lw / 2, GUTTER + y - lw / 2, w + lw, h + lw)
+}
+
+export function FlowImageViewer({
+  detail,
+  selectedFeature,
+}: {
+  detail: AlertDetail
+  /** Feature name outlined in the image (set from the importance chart). */
+  selectedFeature: string | null
+}) {
+  const { featureValues } = detail
+  const [showZones, setShowZones] = useState(true)
+  const [hover, setHover] = useState<Hover | null>(null)
+  const baseRef = useRef<HTMLCanvasElement>(null)
+  const overlayRef = useRef<HTMLCanvasElement>(null)
+  const { counts, imgRows, imgCols, importantZonePixels: zone } = pixelMap
+
+  const hoverOwner = hover ? ownerGrid[hover.row * imgCols + hover.col] : PADDING_OWNER
+  const hoverFeature = hoverOwner !== PADDING_OWNER ? pixelMap.features[hoverOwner] : null
+  const hoverValue = hoverOwner !== PADDING_OWNER ? featureValues[hoverOwner] ?? 0 : 0
+  const selected = useMemo(() => {
+    const i = selectedFeature ? featureIndexByName.get(selectedFeature) : undefined
+    return i === undefined ? null : pixelMap.features[i]
+  }, [selectedFeature])
+
+  // Base layer: pixel colors only (viridis).
   useEffect(() => {
-    const canvas = ref.current
+    const canvas = baseRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const dpr = window.devicePixelRatio || 1
-    canvas.width = SIZE * dpr
-    canvas.height = SIZE * dpr
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    drawFlowImage(ctx, image, allocations, owner, SIZE, hover?.idx ?? null)
-  }, [owner, image, allocations, hover])
+    canvas.width = CANVAS_W
+    canvas.height = CANVAS_H
+    ctx.setTransform(1, 0, 0, 1, GUTTER, GUTTER)
+    drawFlowImage(ctx, pixelMap, ownerGrid, featureValues, SCALE)
+  }, [featureValues])
+
+  // Overlay layer: zone border, selection and hover outlines. Never recolors pixels.
+  useEffect(() => {
+    const canvas = overlayRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    canvas.width = CANVAS_W
+    canvas.height = CANVAS_H
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
+    if (showZones) outlineOutside(ctx, 0, 0, zone * SCALE, zone * SCALE, colors.data.textLight, 1)
+    if (selected) {
+      const b = featureBox(selected)
+      outlineOutside(ctx, b.col * SCALE, b.row * SCALE, b.cols * SCALE, b.rows * SCALE, colors.data.edge, 4)
+      outlineOutside(ctx, b.col * SCALE, b.row * SCALE, b.cols * SCALE, b.rows * SCALE, colors.data.hover, 2)
+    }
+    if (hover) {
+      const b = hoverFeature
+        ? featureBox(hoverFeature)
+        : { row: hover.row, col: hover.col, rows: 1, cols: 1 }
+      outlineOutside(ctx, b.col * SCALE, b.row * SCALE, b.cols * SCALE, b.rows * SCALE, colors.data.hover, 1)
+    }
+  }, [showZones, selected, hover, hoverFeature, zone])
 
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
-    const px = Math.floor(((e.clientX - rect.left) / rect.width) * image.width)
-    const py = Math.floor(((e.clientY - rect.top) / rect.height) * image.height)
-    const idx = owner[py * image.width + px]
-    setHover(idx === undefined ? null : { idx, x: e.clientX - rect.left, y: e.clientY - rect.top })
+    const col = Math.floor((((e.clientX - rect.left) / rect.width) * CANVAS_W - GUTTER) / SCALE)
+    const row = Math.floor((((e.clientY - rect.top) / rect.height) * CANVAS_H - GUTTER) / SCALE)
+    if (col < 0 || row < 0 || col >= imgCols || row >= imgRows) return setHover(null)
+    setHover({ row, col, x: e.clientX - rect.left, y: e.clientY - rect.top })
   }
 
-  const a = hover ? allocations[hover.idx] : null
+  const tipLeft = hover ? Math.max(0, Math.min(hover.x + 12, 384 - 224)) : 0
+  const tipTop = hover ? Math.min(hover.y + 12, 384 - 130) : 0
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted">{image.width}×{image.height} px · {allocations.length} features</p>
-        <div role="group" aria-label="Allocation mode" className="flex rounded-ctl border border-line p-0.5">
-          {(['weighted', 'uniform'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className={`min-h-10 rounded-[8px] px-3 text-xs font-medium ${mode === m ? 'bg-accent text-accent-fg' : 'text-fg-2'}`}
-            >
-              {m === 'weighted' ? 'Importance-weighted' : 'Uniform'}
-            </button>
-          ))}
+        <p className="text-muted">
+          Adaptive-Resolution · {imgCols}×{imgRows} px · {counts.important + counts.regular} features
+        </p>
+        <div className="w-44">
+          <Toggle label="Show zones" checked={showZones} onChange={setShowZones} />
         </div>
       </div>
       <div className="relative mx-auto w-full max-w-sm rounded-card border border-line bg-black p-2">
-        <canvas
-          ref={ref}
-          onPointerMove={onMove}
-          onPointerDown={onMove}
-          onPointerLeave={() => setHover(null)}
-          role="img"
-          aria-label={`Flow converted to a ${image.width} by ${image.height} image using ${mode} pixel allocation`}
-          // Canvas pixels are data: sits on a solid #000 frame, no opacity/filter/blur anywhere.
-          className="aspect-square w-full rounded-ctl border border-line bg-black"
-          style={{ touchAction: 'pan-y' }}
-        />
-        {hover && a && (
-          <div
-            className="pointer-events-none absolute z-10 w-56 glass-pop !rounded-ctl p-2.5 text-xs"
-            style={{ left: Math.max(0, Math.min(hover.x + 12, 384 - 224)), top: Math.min(hover.y + 12, 384 - 110) }}
-            role="tooltip"
-          >
-            <p className="num mb-1 break-all font-medium text-fg">{a.feature}</p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-              <dt className="text-muted">Value</dt><dd className="num text-right">{String(a.value)}</dd>
-              <dt className="text-muted">Importance</dt><dd className="num text-right">{(a.importance * 100).toFixed(1)}%</dd>
-              <dt className="text-muted">Pixels</dt>
-              <dd className="num text-right">{mode === 'weighted' ? a.pixels : a.uniformPixels}</dd>
-            </dl>
-          </div>
-        )}
+        <div className="relative aspect-square w-full">
+          {/* Canvas pixels are data: solid black frame, no opacity/filter/blur, no smoothing. */}
+          <canvas
+            ref={baseRef}
+            role="img"
+            aria-label={`Flow converted to an adaptive-resolution ${imgCols} by ${imgRows} image`}
+            className="absolute inset-0 h-full w-full bg-black"
+            style={{ imageRendering: 'pixelated' }}
+          />
+          <canvas
+            ref={overlayRef}
+            aria-hidden
+            onPointerMove={onMove}
+            onPointerDown={onMove}
+            onPointerLeave={() => setHover(null)}
+            className="absolute inset-0 h-full w-full"
+            style={{ touchAction: 'pan-y' }}
+          />
+          {hover && (
+            <div
+              className="pointer-events-none absolute z-10 w-56 glass-pop !rounded-ctl p-2.5 text-xs"
+              style={{ left: tipLeft, top: tipTop }}
+              role="tooltip"
+            >
+              {hoverFeature ? (
+                <>
+                  <p className="num mb-1 break-all font-medium text-fg">{hoverFeature.name}</p>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                    <dt className="text-muted">Tier</dt><dd className="num text-right">{tierLabel(hoverFeature.tier)}</dd>
+                    <dt className="text-muted">Rank</dt><dd className="num text-right">#{hoverFeature.rank}</dd>
+                    <dt className="text-muted">Importance gain</dt><dd className="num text-right">{hoverFeature.gain.toFixed(2)}</dd>
+                    <dt className="text-muted">Value</dt><dd className="num text-right">{hoverValue.toFixed(3)}</dd>
+                  </dl>
+                </>
+              ) : (
+                <>
+                  <p className="mb-1 font-medium text-fg">Padding</p>
+                  <p className="num text-muted">Value 0 · row {hover.row}, col {hover.col}</p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       <p className="text-xs text-muted">
-        {mode === 'weighted'
-          ? 'More important features receive more pixels.'
-          : 'Baseline: every feature receives the same number of pixels, regardless of importance.'}
+        Adaptive-resolution {imgCols}×{imgRows} · {counts.important} important features ({pixelMap.blockSize}×{pixelMap.blockSize} px) ·{' '}
+        {counts.regular} regular features (1×1 px) · {counts.padding} padding px
       </p>
     </div>
   )
 }
+

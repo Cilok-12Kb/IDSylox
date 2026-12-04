@@ -33,6 +33,7 @@ export function AlertDetailPage() {
   const [tick, setTick] = useState(0)
   const [saving, setSaving] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  const [selectedFeature, setSelectedFeature] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -107,13 +108,13 @@ export function AlertDetailPage() {
       </header>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Flow as image" icon={ImageIcon}><FlowImageViewer detail={d} /></Card>
+        <Card title="Adaptive-Resolution Flow-as-Image" icon={ImageIcon}><FlowImageViewer detail={d} selectedFeature={selectedFeature} /></Card>
         <Card title="NetFlow features" icon={Table2}><FeatureTable features={d.features} /></Card>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Class probabilities" icon={ChartBar}><ProbabilityChart prediction={d.prediction} /></Card>
-        <Card title="Feature importance (top 10)" icon={ListOrdered}><ImportanceChart allocations={d.allocations} /></Card>
+        <Card title="Feature importance (top 10)" icon={ListOrdered}><ImportanceChart selected={selectedFeature} onSelect={setSelectedFeature} /></Card>
       </div>
 
       <Card title={`Other flows from ${flow.srcIp}`} icon={History}>

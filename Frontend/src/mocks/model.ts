@@ -1,4 +1,5 @@
 import { ATTACK_CLASSES, type AttackClass, type ClassMetrics, type ModelInfo } from '../types'
+import { pixelMap, totalFeatures } from '../constants/pixelMap'
 import { createRng } from './random'
 
 /**
@@ -64,9 +65,9 @@ export const modelInfo: ModelInfo = {
   fileSizeMb: 3.9,
   trainedAt: '2026-10-18T08:15:00Z',
   avgLatencyMs: 11.8,
-  dataset: { name: 'NF-UNSW-NB15-v3', samples: 162_350, train: 113_645, validation: 16_235, test: 32_470, features: 20 },
+  dataset: { name: 'NF-UNSW-NB15-v3', samples: 162_350, train: 113_645, validation: 16_235, test: 32_470, features: totalFeatures },
   architecture: {
-    input: '32 × 32 × 1 (flow-as-image)',
+    input: `${pixelMap.imgRows} × ${pixelMap.imgCols} × 3 (adaptive-resolution flow-as-image)`,
     totalParams: 315_146,
     layers: [
       { name: 'conv2d_1', type: 'Conv2D 32 · 3×3 · ReLU', output: '30 × 30 × 32', params: 320 },

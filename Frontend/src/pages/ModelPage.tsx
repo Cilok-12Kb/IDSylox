@@ -1,4 +1,6 @@
-import { BrainCircuit, Target } from 'lucide-react'
+import { BrainCircuit, Target, Workflow } from 'lucide-react'
+import { pixelMap, totalFeatures } from '../constants/pixelMap'
+import { ATTACK_CLASSES } from '../types'
 import { useCallback, useEffect, useState } from 'react'
 import { ConfusionMatrix } from '../components/ConfusionMatrix'
 import { Card, ClassDot, ErrorState, LiquidFill, Skeleton, PageHeader } from '../components/ui'
@@ -42,6 +44,27 @@ export function ModelPage() {
         <Fact k="Samples (train / val / test)" v={`${int(m.dataset.train)} / ${int(m.dataset.validation)} / ${int(m.dataset.test)}`} />
         <Fact k="Parameters" v={int(m.architecture.totalParams)} />
       </div>
+
+      <Card title="Representation" icon={Workflow}>
+        <p className="mb-3 text-sm text-muted">
+          Adaptive-Resolution Flow-as-Image: important features get a {pixelMap.blockSize}×{pixelMap.blockSize} pixel block, regular features 1 pixel, the rest is padding.
+        </p>
+        <ol className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3" aria-label="Representation pipeline">
+          {[
+            { t: 'NetFlow', d: m.dataset.name },
+            { t: 'Preprocessing', d: `RobustScaler + one-hot, ${totalFeatures} features` },
+            { t: 'Feature ranking', d: `XGBoost (gain), top ${pixelMap.counts.important} important` },
+            { t: 'Adaptive pixel allocation', d: `IGTD per zone · ${pixelMap.counts.important} × ${pixelMap.blockSize * pixelMap.blockSize} px + ${pixelMap.counts.regular} × 1 px + ${pixelMap.counts.padding} padding` },
+            { t: 'Image', d: `${pixelMap.imgRows}×${pixelMap.imgCols} · important zone ${pixelMap.importantZonePixels}×${pixelMap.importantZonePixels} px` },
+            { t: 'CNN', d: `${ATTACK_CLASSES.length} classes` },
+          ].map((s, i) => (
+            <li key={s.t} className="glass-1 p-3">
+              <p className="text-xs text-muted">{i + 1}. {s.t}</p>
+              <p className="num mt-0.5">{s.d}</p>
+            </li>
+          ))}
+        </ol>
+      </Card>
 
       <Card title="Model accuracy" icon={Target}>
         <div className="flex flex-wrap items-center gap-6">

@@ -64,27 +64,6 @@ export interface Alert {
   incidentId: string | null
 }
 
-/** One feature's share of the flow image under importance-weighted pixel allocation. */
-export interface FeatureAllocation {
-  feature: string
-  value: number | string
-  importance: number // 0..1, sums to 1 across features
-  pixels: number // pixels allocated (importance-weighted)
-  uniformPixels: number // pixels allocated (uniform baseline)
-  intensity: number // 0..1 normalized feature value, drives pixel brightness
-  gradcam: number // 0..1 mean Grad-CAM activation over its pixels
-}
-
-export interface FlowImage {
-  width: number
-  height: number
-  /** Row-major, length width*height. Each value is the index into `allocations`. */
-  ownerWeighted: number[]
-  ownerUniform: number[]
-  /** Row-major per-pixel noise 0..1 for texture. */
-  noise: number[]
-}
-
 export interface NetflowFeature {
   name: string
   value: number | string
@@ -98,8 +77,11 @@ export interface AlertDetail {
   /** Other flows from the same source IP (excluding this one), newest first. */
   related: Flow[]
   prediction: Prediction
-  allocations: FeatureAllocation[]
-  image: FlowImage
+  /**
+   * Preprocessed value (0..1) of every model feature, in the same order as
+   * `pixelMap.features`. The viewer maps these to pixels through pixelMap.json.
+   */
+  featureValues: number[]
 }
 
 export interface Incident {
