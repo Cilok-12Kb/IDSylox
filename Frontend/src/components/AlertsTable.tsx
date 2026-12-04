@@ -23,9 +23,9 @@ export function AlertsTable({ items, q, onSort }: { items: Alert[]; q: AlertQuer
   const open = (id: string) => nav(`/alerts/${id}`)
   return (
     <>
-      <div className="card hidden overflow-x-auto md:block">
+      <div className="glass-1 hidden overflow-x-auto md:block">
         <table className="w-full min-w-[900px] text-left">
-          <thead className="text-xs text-muted">
+          <thead className="bg-panel text-xs text-muted">
             <tr className="border-b border-line">
               <SortHeader label="Time (UTC)" k="timestamp" q={q} onSort={onSort} />
               <SortHeader label="Severity" k="severity" q={q} onSort={onSort} />
@@ -38,7 +38,7 @@ export function AlertsTable({ items, q, onSort }: { items: Alert[]; q: AlertQuer
           </thead>
           <tbody>
             {items.map((a) => (
-              <tr key={a.id} tabIndex={0} onClick={() => open(a.id)} onKeyDown={(e) => e.key === 'Enter' && open(a.id)} className="cursor-pointer border-b border-line last:border-0 hover:bg-panel focus-visible:bg-panel focus-visible:outline-none">
+              <tr key={a.id} tabIndex={0} onClick={() => open(a.id)} onKeyDown={(e) => e.key === 'Enter' && open(a.id)} className="cursor-pointer border-b border-line last:border-0 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none">
                 <td className="num px-4 py-2.5 text-fg-2">{time(a.timestamp)}</td>
                 <td className="px-4 py-2.5"><SeverityBadge severity={a.severity} /></td>
                 <td className="px-4 py-2.5"><ClassDot attackClass={a.attackClass} /></td>
@@ -55,7 +55,7 @@ export function AlertsTable({ items, q, onSort }: { items: Alert[]; q: AlertQuer
       <ul className="space-y-2 md:hidden">
         {items.map((a) => (
           <li key={a.id}>
-            <button type="button" onClick={() => open(a.id)} className="card w-full space-y-2 p-3 text-left">
+            <button type="button" onClick={() => open(a.id)} className="glass-1 w-full space-y-2 p-3 text-left">
               <div className="flex items-center justify-between gap-2">
                 <SeverityBadge severity={a.severity} />
                 <AlertStatusBadge status={a.status} />

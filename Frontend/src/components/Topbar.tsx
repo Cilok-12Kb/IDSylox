@@ -37,7 +37,7 @@ function Notifications() {
         aria-label={`Notifications, ${unread} unread`}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="relative flex h-11 w-11 items-center justify-center rounded-ctl border border-line text-fg-2 hover:bg-panel"
+        className="glass-ctl relative flex h-11 w-11 items-center justify-center text-fg-2"
       >
         <Bell size={18} aria-hidden />
         {unread > 0 && (
@@ -47,7 +47,7 @@ function Notifications() {
         )}
       </button>
       {open && (
-        <div className="card absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden bg-panel">
+        <div className="glass-pop absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden">
           <p className="border-b border-line px-4 py-2.5 font-medium">Notifications</p>
           <ul>
             {data?.map((n) => (
@@ -68,7 +68,7 @@ export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { data: user } = useAsync(getCurrentUser)
   const live = sensor?.state === 'live'
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-panel px-4 lg:px-6">
+    <header className="glass-2 sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 !rounded-none !border-x-0 !border-t-0 px-4 lg:px-6">
       <div className="lg:hidden">
         <Logo />
       </div>
@@ -91,7 +91,7 @@ export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
           type="button"
           onClick={onOpenPalette}
           aria-label="Open command palette"
-          className="flex min-h-11 items-center gap-2 rounded-ctl border border-line px-3 text-muted hover:bg-surface md:min-w-48"
+          className="glass-ctl flex min-h-11 items-center gap-2 px-3 text-muted md:min-w-48"
         >
           <Search size={16} aria-hidden />
           <span className="hidden md:inline">Search…</span>
@@ -101,7 +101,7 @@ export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
         <Notifications />
         <div className="flex items-center gap-2.5">
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-line font-medium text-fg-2"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-active font-medium text-fg-2"
             aria-hidden
           >
             {user?.name.charAt(0) ?? '?'}

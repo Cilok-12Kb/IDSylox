@@ -6,7 +6,7 @@ export function FeatureTable({ features }: { features: NetflowFeature[] }) {
   return (
     <div className="max-h-96 overflow-auto">
       <table className="w-full text-left">
-        <thead className="sticky top-0 bg-surface text-xs uppercase text-muted">
+        <thead className="sticky top-0 bg-surface bg-panel text-xs uppercase text-muted">
           <tr className="border-b border-line">
             <th className="py-2 pr-3 font-medium">Feature</th>
             <th className="py-2 text-right font-medium">Value</th>
@@ -52,5 +52,5 @@ export function SourceTimeline({ srcIp, flows, currentId }: { srcIp: string; flo
 }
 
 export function BackLink() {
-  return <Link to="/alerts" className="inline-flex min-h-11 items-center text-accent hover:underline">← Back to alerts</Link>
+  return <Link to="/alerts" className="inline-flex min-h-11 items-center text-fg hover:underline">← Back to alerts</Link>
 }

@@ -6,7 +6,7 @@ export function NotFoundPage() {
     <EmptyState
       title="Page not found"
       hint="The page you requested does not exist."
-      action={<Link to="/" className="inline-flex min-h-11 items-center text-accent hover:underline">Back to dashboard</Link>}
+      action={<Link to="/" className="inline-flex min-h-11 items-center text-fg hover:underline">Back to dashboard</Link>}
     />
   )
 }

@@ -73,7 +73,7 @@ export function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Traffic per minute" className="lg:col-span-2">
           <div className="mb-2 flex gap-4 text-xs text-muted">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent" aria-hidden />Benign</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-benign" aria-hidden />Benign</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sev-critical-fg" aria-hidden />Malicious</span>
           </div>
           <TrafficChart data={data.traffic} />

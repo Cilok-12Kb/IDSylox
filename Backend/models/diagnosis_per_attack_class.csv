@@ -1,0 +1,10 @@
+kelas,n_test,benar (%),lolos sbg Benign (%),salah ke serangan lain (%),paling sering tertukar dg
+Analysis,123,95.93,0.0,4.07,Exploits
+Backdoor,462,11.9,0.0,88.1,Fuzzers
+DoS,594,31.65,0.0,68.35,Exploits
+Exploits,4265,65.37,0.0,34.63,Fuzzers
+Fuzzers,3304,92.95,0.0,7.05,Backdoor
+Generic,807,80.05,0.0,19.95,Fuzzers
+Reconnaissance,1688,68.54,0.0,31.46,Fuzzers
+Shellcode,238,73.53,0.0,26.47,Fuzzers
+Worms,16,100.0,0.0,0.0,-

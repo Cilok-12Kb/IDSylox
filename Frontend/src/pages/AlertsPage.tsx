@@ -8,7 +8,7 @@ import { getAlerts } from '../services'
 import type { Alert, AlertQuery, AlertSortKey, Page } from '../types'
 
 const PAGE_SIZE = 10
-const pgBtn = 'flex h-11 w-11 items-center justify-center rounded-ctl border border-line disabled:opacity-40'
+const pgBtn = 'flex h-11 w-11 items-center justify-center glass-ctl disabled:opacity-40'
 
 export function AlertsPage() {
   // ?ip= comes from the command palette and the Hosts page.

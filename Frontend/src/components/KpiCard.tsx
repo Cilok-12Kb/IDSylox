@@ -6,7 +6,7 @@ import { Skeleton } from './ui'
 
 export function KpiCardSkeleton() {
   return (
-    <div className="card space-y-3 p-4">
+    <div className="glass-1 space-y-3 p-4">
       <Skeleton className="h-4 w-28" />
       <Skeleton className="h-8 w-24" />
       <Skeleton className="h-10 w-full" />
@@ -21,7 +21,7 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
   const stroke = bad ? colors.sev.critical.fg : colors.accent
   const data = kpi.spark.map((v, i) => ({ i, v }))
   return (
-    <div className="card p-4">
+    <div className="glass-1 p-4">
       <p className="text-muted">{kpi.label}</p>
       <div className="mt-1 flex items-baseline justify-between gap-2">
         <p className="num text-2xl font-semibold transition-all duration-500">

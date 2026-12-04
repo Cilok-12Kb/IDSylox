@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { NAV_ITEMS } from '../layouts/nav'
 import { searchAll, type SearchResults } from '../services'
-import { ClassDot, SeverityBadge } from './ui'
+import { ClassDot, GlassModal, SeverityBadge } from './ui'
 
 interface Item {
   key: string
@@ -87,9 +87,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const searching = query.trim() !== '' && results.q !== query.trim()
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Command palette">
-      <button type="button" tabIndex={-1} aria-label="Close" className="absolute inset-0 bg-bg/80" onClick={onClose} />
-      <div className="card relative w-full max-w-xl overflow-hidden bg-panel" onKeyDown={onKey}>
+    <GlassModal label="Command palette" onClose={onClose} onKeyDown={onKey}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search size={18} className="text-muted" aria-hidden />
           <input
@@ -120,7 +118,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 aria-selected={idx === safeActive}
                 onMouseMove={() => setActive(idx)}
                 onClick={() => go(it)}
-                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-ctl px-3 text-left ${idx === safeActive ? 'bg-accent/10 text-accent' : 'text-fg-2'}`}
+                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-ctl px-3 text-left ${idx === safeActive ? 'bg-active text-fg' : 'text-fg-2'}`}
               >
                 {it.render ? it.render() : (
                   <span className="min-w-0 flex-1"><span className="num block">{it.label}</span>{it.hint && <span className="block truncate text-xs text-muted">{it.hint}</span>}</span>
@@ -130,7 +128,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+    </GlassModal>
   )
 }

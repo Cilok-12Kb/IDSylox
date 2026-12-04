@@ -34,7 +34,7 @@ export function IncidentDetailPage() {
   if (failed) {
     return (
       <div className="space-y-4">
-        <Link to="/incidents" className="inline-flex min-h-11 items-center text-accent hover:underline">← Back to incidents</Link>
+        <Link to="/incidents" className="inline-flex min-h-11 items-center text-fg hover:underline">← Back to incidents</Link>
         <ErrorState message={failed.message} onRetry={() => { setErr(null); load() }} />
       </div>
     )
@@ -44,9 +44,9 @@ export function IncidentDetailPage() {
   const { incident: i, alerts } = data
   return (
     <article className="space-y-4 print-area">
-      <Link to="/incidents" className="no-print inline-flex min-h-11 items-center text-accent hover:underline">← Back to incidents</Link>
+      <Link to="/incidents" className="no-print inline-flex min-h-11 items-center text-fg hover:underline">← Back to incidents</Link>
 
-      <header className="card flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between">
+      <header className="glass-1 flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
           <p className="print-only text-xs">IDSylox — Incident Report</p>
           <div className="flex flex-wrap items-center gap-3">
@@ -60,7 +60,7 @@ export function IncidentDetailPage() {
           <p className="num text-muted">{i.srcIp} → {i.dstIp}</p>
         </div>
         <div className="no-print flex flex-wrap items-center gap-3">
-          <select aria-label="Incident status" value={i.status} onChange={(e) => void setStatus(e.target.value as IncidentStatus)} className="min-h-11 rounded-ctl border border-line bg-panel px-3">
+          <select aria-label="Incident status" value={i.status} onChange={(e) => void setStatus(e.target.value as IncidentStatus)} className="min-h-11 glass-ctl px-3">
             {INCIDENT_STATUSES.map((s) => <option key={s} value={s}>{INCIDENT_STATUS_LABEL[s]}</option>)}
           </select>
           <button type="button" onClick={() => window.print()} className="flex min-h-11 items-center gap-2 rounded-ctl bg-accent px-4 font-medium text-accent-fg">
@@ -76,8 +76,8 @@ export function IncidentDetailPage() {
           <ul className="flex flex-wrap gap-2">
             {i.mitre.map((m) => (
               <li key={m.id}>
-                <a href={`https://attack.mitre.org/techniques/${m.id}/`} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-line px-3 hover:bg-panel">
-                  <span className="num text-accent">{m.id}</span><span className="text-fg-2">{m.name}</span>
+                <a href={`https://attack.mitre.org/techniques/${m.id}/`} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-2 glass-ctl px-3 hover:bg-hover">
+                  <span className="num text-fg">{m.id}</span><span className="text-fg-2">{m.name}</span>
                 </a>
               </li>
             ))}
@@ -90,13 +90,13 @@ export function IncidentDetailPage() {
       <Card title={`Alerts (${alerts.length})`}>
         <div className="-mx-4 overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="text-xs uppercase text-muted">
+            <thead className="bg-panel text-xs uppercase text-muted">
               <tr className="border-b border-line">{['Alert', 'Time (UTC)', 'Source → Destination', 'Proto', 'Conf.'].map((h) => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody>
               {alerts.map((a) => (
                 <tr key={a.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2"><Link to={`/alerts/${a.id}`} className="num text-accent hover:underline">{a.id}</Link></td>
+                  <td className="px-4 py-2"><Link to={`/alerts/${a.id}`} className="num text-fg hover:underline">{a.id}</Link></td>
                   <td className="num px-4 py-2 text-fg-2">{a.timestamp.slice(11, 19)}</td>
                   <td className="num px-4 py-2 text-fg-2">{a.srcIp}:{a.srcPort} → {a.dstIp}:{a.dstPort}</td>
                   <td className="num px-4 py-2">{a.protocol}</td>

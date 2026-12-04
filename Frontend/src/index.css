@@ -3,13 +3,18 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    background-color: var(--bg-base);
+    color-scheme: dark;
+  }
   html,
   body,
   #root {
     height: 100%;
   }
+  /* Body/#root must stay transparent so the ambient backdrop shows behind the glass. */
   body {
-    @apply bg-bg font-sans text-sm text-fg antialiased;
+    @apply bg-transparent font-sans text-sm text-fg antialiased;
   }
   ::-webkit-scrollbar {
     width: 8px;
@@ -18,14 +23,183 @@
   ::-webkit-scrollbar-thumb {
     @apply rounded-full bg-line;
   }
+  *:focus-visible {
+    outline: 2px solid var(--glass-focus);
+    outline-offset: 2px;
+  }
+  a[href] {
+    cursor: pointer;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  select option {
+    background-color: var(--glass-solid);
+    color: theme('colors.fg.DEFAULT');
+  }
+  ::placeholder {
+    color: theme('colors.dim');
+  }
 }
 
 @layer components {
+  /* ---- Glass surfaces: the ONLY place these rules are written. ---- */
+  .glass-1,
   .card {
-    @apply rounded-card border border-line bg-surface;
+    background-color: var(--glass-1-bg);
+    background-image: var(--glass-highlight);
+    -webkit-backdrop-filter: blur(var(--glass-1-blur));
+    backdrop-filter: blur(var(--glass-1-blur));
+    border: 1px solid var(--glass-1-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-shadow);
+  }
+  .glass-2 {
+    background-color: var(--glass-2-bg);
+    background-image: var(--glass-highlight);
+    -webkit-backdrop-filter: blur(var(--glass-2-blur));
+    backdrop-filter: blur(var(--glass-2-blur));
+    border: 1px solid var(--glass-2-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-shadow);
+  }
+  .glass-3 {
+    background-color: var(--glass-3-bg);
+    background-image: var(--glass-highlight);
+    -webkit-backdrop-filter: blur(var(--glass-3-blur));
+    backdrop-filter: blur(var(--glass-3-blur));
+    border: 1px solid var(--glass-3-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-shadow);
+  }
+  /* Floating UI nested inside another glass surface (no blur: it would be inert there). */
+  .glass-pop {
+    background-color: var(--glass-pop-bg);
+    background-image: var(--glass-highlight);
+    border: 1px solid var(--glass-3-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-shadow);
+  }
+  /* Controls: translucent, NO blur (rendered in lists/forms). */
+  .glass-ctl {
+    background-color: var(--glass-1-bg);
+    border: 1px solid var(--glass-2-border);
+    border-radius: var(--radius-ctl);
+    color: theme('colors.fg.DEFAULT');
+  }
+  .glass-ctl:hover:not(:disabled) {
+    background-color: var(--glass-2-bg);
   }
   .num {
     @apply font-mono tabular-nums;
+  }
+}
+
+/* No backdrop-filter support: fall back to a solid, readable surface. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-1,
+  .glass-2,
+  .glass-3,
+  .card {
+    background-color: var(--glass-solid);
+    background-image: none;
+  }
+}
+
+/* "Reduce transparency": every glass surface becomes solid, backdrop hidden. */
+html[data-solid='true'] .glass-1,
+html[data-solid='true'] .glass-2,
+html[data-solid='true'] .glass-3,
+html[data-solid='true'] .glass-pop,
+html[data-solid='true'] .card {
+  background-color: var(--glass-solid);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-solid='true'] .app-backdrop {
+  display: none;
+}
+
+/* ---- Ambient backdrop (rendered once by <Backdrop/>, fixed behind everything) ---- */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--bg-base);
+}
+.app-glow {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+.app-glow-1 {
+  width: 700px;
+  height: 700px;
+  left: -180px;
+  top: -200px;
+  background: radial-gradient(closest-side, var(--glow-1), transparent);
+  animation: drift-1 70s ease-in-out infinite alternate;
+}
+.app-glow-2 {
+  width: 800px;
+  height: 800px;
+  right: -260px;
+  top: 28%;
+  background: radial-gradient(closest-side, var(--glow-2), transparent);
+  animation: drift-2 85s ease-in-out infinite alternate;
+}
+.app-glow-3 {
+  width: 900px;
+  height: 600px;
+  left: 25%;
+  bottom: -320px;
+  background: radial-gradient(closest-side, var(--glow-3), transparent);
+  animation: drift-3 60s ease-in-out infinite alternate;
+}
+.app-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse at center, #000 25%, transparent 78%);
+}
+.app-noise {
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+@keyframes drift-1 {
+  to { transform: translate3d(180px, 140px, 0); }
+}
+@keyframes drift-2 {
+  to { transform: translate3d(-200px, -120px, 0); }
+}
+@keyframes drift-3 {
+  to { transform: translate3d(160px, -90px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-glow {
+    animation: none;
+  }
+}
+
+
+@media print {
+  .app-backdrop {
+    display: none !important;
+  }
+  .card,
+  .glass-1,
+  .glass-2,
+  .glass-3 {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
   }
 }
 

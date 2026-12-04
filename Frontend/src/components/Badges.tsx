@@ -37,7 +37,7 @@ export function AlertStatusSelect({
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value as AlertStatus)}
-      className="min-h-11 rounded-ctl border border-line bg-panel px-3 text-fg disabled:opacity-60"
+      className="min-h-11 glass-ctl px-3 text-fg disabled:opacity-60"
     >
       {ALERT_STATUSES.map((s) => (
         <option key={s} value={s}>{ALERT_STATUS_LABEL[s]}</option>

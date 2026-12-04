@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiKeyField } from '../components/ApiKeyField'
 import { Toggle } from '../components/Toggle'
-import { Card, ErrorState, Skeleton } from '../components/ui'
+import { Card, ErrorState, Skeleton, useSolidSurfaces } from '../components/ui'
 import { getSettings, updateSettings } from '../services'
 import type { AppSettings, SettingsData, ThemePref } from '../types'
 
-const ctl = 'min-h-11 w-full rounded-ctl border border-line bg-panel px-3 text-fg'
+const ctl = 'min-h-11 w-full glass-ctl px-3 text-fg'
 
 export function SettingsPage() {
   const [data, setData] = useState<SettingsData | null>(null)
@@ -14,6 +14,7 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [apiKey, setApiKey] = useState('')
+  const [solid, setSolid] = useSolidSurfaces()
 
   const load = useCallback(() => {
     getSettings().then((d) => { setData(d); setDraft(d.settings) }, (e: Error) => setErr(e.message))
@@ -70,7 +71,7 @@ export function SettingsPage() {
             </select>
           </label>
           <label className="block space-y-1.5">
-            <span className="flex justify-between text-fg-2">Confidence threshold <span className="num text-accent">{(draft.confidenceThreshold * 100).toFixed(0)}%</span></span>
+            <span className="flex justify-between text-fg-2">Confidence threshold <span className="num text-fg">{(draft.confidenceThreshold * 100).toFixed(0)}%</span></span>
             <input type="range" min={0.5} max={0.99} step={0.01} value={draft.confidenceThreshold} onChange={(e) => set('confidenceThreshold', Number(e.target.value))} className="h-11 w-full accent-accent" />
             <span className="block text-xs text-muted">Predictions below this confidence will not raise an alert.</span>
           </label>
@@ -91,10 +92,13 @@ export function SettingsPage() {
       <Card title="Appearance">
         <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
           {(['dark', 'light', 'system'] as ThemePref[]).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={draft.theme === t} onClick={() => set('theme', t)} className={`min-h-11 rounded-ctl border px-4 capitalize ${draft.theme === t ? 'border-accent bg-accent/10 text-accent' : 'border-line text-fg-2'}`}>{t}</button>
+            <button key={t} type="button" role="radio" aria-checked={draft.theme === t} onClick={() => set('theme', t)} className={`min-h-11 rounded-ctl border px-4 capitalize ${draft.theme === t ? 'border-fg bg-active text-fg' : 'border-line text-fg-2'}`}>{t}</button>
           ))}
         </div>
         <p className="mt-2 text-xs text-muted">Dummy: only the dark theme is designed (PRD §11); light has no styles yet.</p>
+        <div className="mt-3 border-t border-line pt-3">
+          <Toggle label="Kurangi transparansi" hint="Ganti semua permukaan kaca menjadi solid (lebih mudah dibaca, lebih ringan)" checked={solid} onChange={setSolid} />
+        </div>
       </Card>
 
       <div className="flex items-center gap-3">

@@ -1,0 +1,84 @@
+{
+  "description": "CNN multiclass NF-UNSW-NB15-v3 (notebook F) untuk IDSylox.",
+  "model_file": "cnn_model_best_multiclass.keras",
+  "weights_file": "cnn_model_best_multiclass.weights.h5",
+  "load_instruction": "keras.models.load_model(model_file, compile=False)",
+  "dtype_policy": "float32",
+  "input_shape": [
+    36,
+    36,
+    3
+  ],
+  "input_dtype": "float32",
+  "input_preprocessing": "img_uint8 (H,W,3) -> float32 / 255.0 -> (x - 0.5) / 0.5  (rentang [-1, 1])",
+  "output": "logits (NUM_CLASSES) -> softmax -> probabilitas; prediksi = argmax",
+  "class_names": [
+    "Benign",
+    "Analysis",
+    "Backdoor",
+    "DoS",
+    "Exploits",
+    "Fuzzers",
+    "Generic",
+    "Reconnaissance",
+    "Shellcode",
+    "Worms"
+  ],
+  "benign_index": 0,
+  "architecture": {
+    "type": "CNN 3 blok konvolusi + GAP",
+    "filters": [
+      32,
+      64,
+      128
+    ],
+    "dense_units": 128,
+    "dropout": 0.3,
+    "n_params": 306154
+  },
+  "training": {
+    "checkpoint_monitor": "val_macro_f1 (max)",
+    "epochs": 20,
+    "batch_size": 512,
+    "lr": 0.001,
+    "weight_decay": 0.05,
+    "class_weight_scheme": "sqrt_balanced",
+    "max_class_weight_ratio": 50.0,
+    "training_dtype_policy": "mixed_float16"
+  },
+  "test_metrics": {
+    "accuracy": 0.9846173980920152,
+    "macro_f1": 0.6444294599148657,
+    "weighted_f1": 0.9841727274576398,
+    "mcc": 0.8522425735590344,
+    "roc_auc_ovr_macro": 0.9967592087250218,
+    "pr_auc_macro": 0.6856033996019744,
+    "model": "CNN",
+    "n_params": 306154,
+    "train_time_sec": 2807.9955036640167,
+    "n_test": 213943,
+    "epochs": 20,
+    "class_weight_scheme": "sqrt_balanced",
+    "max_class_weight_ratio": 50.0
+  },
+  "per_class_metrics_file": "per_class_metrics_test_multiclass.csv",
+  "confusion_matrix_file": "confusion_matrix_test_multiclass.csv",
+  "parity_check": {
+    "n_samples": 196,
+    "argmax_agreement": 1.0,
+    "max_abs_prob_diff": 0.0012391144653446928,
+    "accuracy_on_golden_infer_model": 0.7142857142857143
+  },
+  "inference_benchmark_training_device": {
+    "batch_1_ms": 14.301,
+    "batch_64_ms": 15.585
+  },
+  "versions": {
+    "python": "3.12.13",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1",
+    "numpy": "2.5.3",
+    "scikit_learn": "1.9.1"
+  }
+}

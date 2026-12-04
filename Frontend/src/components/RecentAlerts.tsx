@@ -11,7 +11,7 @@ export function RecentAlerts({ alerts, highlightId }: { alerts: Alert[]; highlig
   return (
     <div className="-mx-4 overflow-x-auto">
       <table className="w-full min-w-[760px] text-left">
-        <thead className="text-xs uppercase text-muted">
+        <thead className="bg-panel text-xs uppercase text-muted">
           <tr className="border-b border-line">
             {['Time', 'Severity', 'Class', 'Source → Destination', 'Proto', 'Confidence'].map((h) => (
               <th key={h} className="px-4 py-2 font-medium">{h}</th>
@@ -25,7 +25,7 @@ export function RecentAlerts({ alerts, highlightId }: { alerts: Alert[]; highlig
               tabIndex={0}
               onClick={() => nav(`/alerts/${a.id}`)}
               onKeyDown={(e) => e.key === 'Enter' && nav(`/alerts/${a.id}`)}
-              className={`cursor-pointer border-b border-line last:border-0 hover:bg-panel focus-visible:bg-panel focus-visible:outline-none ${a.id === highlightId ? 'animate-row-in' : ''}`}
+              className={`cursor-pointer border-b border-line last:border-0 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none ${a.id === highlightId ? 'animate-row-in' : ''}`}
             >
               <td className="num px-4 py-2.5 text-fg-2">{time(a.timestamp)}</td>
               <td className="px-4 py-2.5"><SeverityBadge severity={a.severity} /></td>

@@ -50,7 +50,7 @@ export function FlowImageViewer({ detail }: { detail: AlertDetail }) {
           ))}
         </div>
       </div>
-      <div className="relative mx-auto w-full max-w-sm">
+      <div className="relative mx-auto w-full max-w-sm rounded-card border border-line bg-black p-2">
         <canvas
           ref={ref}
           onPointerMove={onMove}
@@ -58,16 +58,17 @@ export function FlowImageViewer({ detail }: { detail: AlertDetail }) {
           onPointerLeave={() => setHover(null)}
           role="img"
           aria-label={`Flow converted to a ${image.width} by ${image.height} image using ${mode} pixel allocation`}
-          className="aspect-square w-full rounded-ctl border border-line"
+          // Canvas pixels are data: sits on a solid #000 frame, no opacity/filter/blur anywhere.
+          className="aspect-square w-full rounded-ctl border border-line bg-black"
           style={{ touchAction: 'pan-y' }}
         />
         {hover && a && (
           <div
-            className="pointer-events-none absolute z-10 w-56 rounded-ctl border border-line bg-panel p-2.5 text-xs"
+            className="pointer-events-none absolute z-10 w-56 glass-pop !rounded-ctl p-2.5 text-xs"
             style={{ left: Math.max(0, Math.min(hover.x + 12, 384 - 224)), top: Math.min(hover.y + 12, 384 - 110) }}
             role="tooltip"
           >
-            <p className="num mb-1 break-all font-medium text-accent">{a.feature}</p>
+            <p className="num mb-1 break-all font-medium text-fg">{a.feature}</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
               <dt className="text-muted">Value</dt><dd className="num text-right">{String(a.value)}</dd>
               <dt className="text-muted">Importance</dt><dd className="num text-right">{(a.importance * 100).toFixed(1)}%</dd>

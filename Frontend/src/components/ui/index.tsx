@@ -1,18 +1,41 @@
 import type { ReactNode } from 'react'
-import { SEVERITY_BADGE, SEVERITY_LABEL, classColors } from '../constants'
-import type { AttackClass, Severity } from '../types'
+import { SEVERITY_BADGE, SEVERITY_LABEL, classColors } from '../../constants'
+import type { AttackClass, Severity } from '../../types'
+import { GlassBadge } from './GlassBadge'
+import { GlassCard } from './GlassCard'
+
+export { Backdrop } from './Backdrop'
+export { GlassBadge } from './GlassBadge'
+export { GlassButton, buttonClass } from './GlassButton'
+export { GlassCard } from './GlassCard'
+export { GlassInput, GlassSelect, inputClass } from './GlassInput'
+export { GlassModal } from './GlassModal'
+export { GlassPanel } from './GlassPanel'
+export { GlassTooltip } from './GlassTooltip'
+export { useApplySolidSurfaces, useSolidSurfaces } from './useSolidSurfaces'
+
+/** Backwards-compatible name used across pages. */
+export const Card = GlassCard
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-ctl bg-line/60 ${className}`} aria-hidden />
+  return <div className={`animate-pulse rounded-ctl bg-line ${className}`} aria-hidden />
+}
+
+/** Soft halo for the two most urgent severities (same colors as the badge, low opacity). */
+const SEVERITY_GLOW: Record<Severity, string> = {
+  critical: 'shadow-glow-critical',
+  high: 'shadow-glow-high',
+  medium: '',
+  low: '',
 }
 
 /** Severity is conveyed by text label as well as color (PRD §11.1). */
 export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${SEVERITY_BADGE[severity]}`}>
+    <GlassBadge tone={SEVERITY_BADGE[severity]} glow={SEVERITY_GLOW[severity]}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
       {SEVERITY_LABEL[severity]}
-    </span>
+    </GlassBadge>
   )
 }
 
@@ -25,33 +48,9 @@ export function ClassDot({ attackClass }: { attackClass: AttackClass }) {
   )
 }
 
-export function Card({
-  title,
-  action,
-  children,
-  className = '',
-}: {
-  title?: string
-  action?: ReactNode
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <section className={`card p-4 ${className}`}>
-      {title && (
-        <header className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="font-display text-base font-semibold">{title}</h2>
-          {action}
-        </header>
-      )}
-      {children}
-    </section>
-  )
-}
-
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="card flex flex-col items-center gap-3 p-10 text-center" role="alert">
+    <div className="glass-1 flex flex-col items-center gap-3 p-10 text-center" role="alert">
       <p className="font-medium text-sev-critical-fg">Something went wrong</p>
       <p className="text-muted">{message}</p>
       {onRetry && (
@@ -65,7 +64,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="card flex flex-col items-center gap-2 p-10 text-center">
+    <div className="glass-1 flex flex-col items-center gap-2 p-10 text-center">
       <p className="font-medium">{title}</p>
       {hint && <p className="text-muted">{hint}</p>}
       {action}

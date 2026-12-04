@@ -36,7 +36,7 @@ function HostInfo({ node }: { node: NetworkNode }) {
         <ul className="space-y-2">
           {node.recentAlerts.map((a) => (
             <li key={a.id}>
-              <Link to={`/alerts/${a.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-ctl border border-line px-3 py-2 hover:bg-panel">
+              <Link to={`/alerts/${a.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 glass-ctl px-3 py-2 hover:bg-hover">
                 <ClassDot attackClass={a.attackClass} />
                 <SeverityBadge severity={a.severity} />
                 <span className="num w-full text-xs text-muted">{a.id} · {a.srcIp} → {a.dstIp}:{a.dstPort}</span>

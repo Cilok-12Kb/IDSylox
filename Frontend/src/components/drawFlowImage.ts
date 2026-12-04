@@ -6,8 +6,9 @@ function rgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-const BASE = rgb(colors.accent)
-const BG = rgb(colors.panel)
+// Warna data — sengaja TIDAK mengikuti tema. Jangan diganti saat redesign.
+const BASE = rgb(colors.data.base)
+const BG = rgb(colors.data.bg)
 
 /** Draw the flow image: brightness from feature value, block borders between features. */
 export function drawFlowImage(
@@ -51,6 +52,6 @@ export function drawFlowImage(
     }
     ctx.stroke()
   }
-  edges(null, colors.bg, 1.5)
-  if (hoverIdx !== null) edges(hoverIdx, colors.fg, 2)
+  edges(null, colors.data.edge, 1.5)
+  if (hoverIdx !== null) edges(hoverIdx, colors.data.hover, 2)
 }

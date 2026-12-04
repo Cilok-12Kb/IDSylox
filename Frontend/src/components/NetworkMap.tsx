@@ -67,7 +67,7 @@ function Node({ node, selected, onSelect }: { node: NetworkNode; selected: boole
       {hot && <circle r={R + 10} className="animate-ping fill-sev-critical-fg/10 motion-reduce:animate-none" style={{ transformOrigin: 'center' }} />}
       <circle r={R} className={`fill-surface ${ring}`} strokeWidth={selected ? 3 : 2} />
       <foreignObject x={-12} y={-12} width={24} height={24}>
-        <Icon size={24} className={hot ? 'text-sev-critical-fg' : 'text-accent'} aria-hidden />
+        <Icon size={24} className={hot ? 'text-sev-critical-fg' : 'text-fg'} aria-hidden />
       </foreignObject>
       <text y={R + 18} textAnchor="middle" className="fill-fg text-[13px] font-medium">{node.label}</text>
       {node.ip && <text y={R + 34} textAnchor="middle" className="num fill-muted text-[11px]">{node.ip}</text>}

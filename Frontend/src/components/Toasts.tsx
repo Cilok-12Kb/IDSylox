@@ -49,7 +49,7 @@ export function Toasts() {
   return (
     <div className="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-4 md:right-4" aria-live="assertive">
       {toasts.map(({ id, alert }) => (
-        <div key={id} role="alert" className="pointer-events-auto flex w-full max-w-sm animate-row-in items-start gap-3 rounded-card border border-sev-critical-fg/40 bg-sev-critical-bg p-3 md:w-96">
+        <div key={id} role="alert" className="pointer-events-auto flex w-full max-w-sm animate-row-in items-start gap-3 glass-pop !border-sev-critical-fg/50 !bg-sev-critical-bg p-3 md:w-96">
           <button
             type="button"
             onClick={() => { dismiss(id); nav(`/alerts/${id}`) }}
@@ -59,7 +59,7 @@ export function Toasts() {
             <p className="num mt-0.5 break-all text-xs text-fg-2">{alert.srcIp} → {alert.dstIp}:{alert.dstPort}</p>
             <p className="mt-1 text-xs text-fg-2">Click to investigate</p>
           </button>
-          <button type="button" aria-label="Dismiss notification" onClick={() => dismiss(id)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl text-fg-2 hover:bg-bg/40">
+          <button type="button" aria-label="Dismiss notification" onClick={() => dismiss(id)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl text-fg-2 hover:bg-hover">
             <X size={16} aria-hidden />
           </button>
         </div>

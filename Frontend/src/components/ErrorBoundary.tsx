@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
     const { error } = this.state
     if (!error) return this.props.children
     return (
-      <div role="alert" className="card space-y-3 p-6">
+      <div role="alert" className="glass-1 space-y-3 p-6">
         <h2 className="font-display text-lg font-semibold text-fg">Terjadi kesalahan pada halaman ini</h2>
         <p className="num break-words text-sm text-muted">{error.message || 'Unknown error'}</p>
         <button

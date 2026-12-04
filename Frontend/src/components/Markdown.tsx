@@ -17,7 +17,7 @@ function inline(text: string): ReactNode[] {
     if (m.index > last) out.push(text.slice(last, m.index))
     const t = m[0]
     if (t.startsWith('**')) out.push(<strong key={k++} className="font-semibold text-fg">{t.slice(2, -2)}</strong>)
-    else if (t.startsWith('`')) out.push(<code key={k++} className="rounded bg-bg px-1 py-0.5 font-mono text-[0.85em] text-accent">{t.slice(1, -1)}</code>)
+    else if (t.startsWith('`')) out.push(<code key={k++} className="rounded bg-bg px-1 py-0.5 font-mono text-[0.85em] text-fg">{t.slice(1, -1)}</code>)
     else out.push(<em key={k++}>{t.slice(1, -1)}</em>)
     last = m.index + t.length
   }
@@ -34,7 +34,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
     })
   }
   return (
-    <div className="my-2 overflow-hidden rounded-ctl border border-line bg-bg">
+    <div className="my-2 overflow-hidden glass-ctl bg-bg">
       <div className="flex items-center justify-between border-b border-line px-3 py-1 text-xs text-muted">
         <span className="font-mono">{lang || 'text'}</span>
         <button type="button" onClick={copy} className="flex min-h-8 items-center gap-1 text-fg-2 hover:text-fg" aria-label="Copy code">
@@ -94,7 +94,7 @@ export function Markdown({ source }: { source: string }) {
           case 'h':
             return b.level === 1
               ? <h3 key={i} className="font-display text-base font-semibold text-fg">{inline(b.text)}</h3>
-              : <h4 key={i} className="pt-2 font-display text-sm font-semibold text-accent">{inline(b.text)}</h4>
+              : <h4 key={i} className="pt-2 font-display text-sm font-semibold text-fg">{inline(b.text)}</h4>
           case 'code':
             return <CodeBlock key={i} code={b.code} lang={b.lang} />
           case 'ul':

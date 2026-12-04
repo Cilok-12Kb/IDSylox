@@ -78,7 +78,7 @@ export function AlertDetailPage() {
     <div className="space-y-4">
       <BackLink />
 
-      <header className="card flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
+      <header className="glass-1 flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-display text-2xl font-semibold"><ClassDot attackClass={alert.attackClass} /></h1>

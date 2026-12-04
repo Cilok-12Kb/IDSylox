@@ -1,0 +1,24 @@
+{
+  "important_zone_grid_size": 12,
+  "top_k_important": 144,
+  "n_features_total": 736,
+  "n_important": 144,
+  "n_regular": 592,
+  "source_train_csv": "../Dataset/NF-UNSW-NB15-v3-preprocessed-multiclass-nosmote_train.csv",
+  "xgb_model_path": "../Dataset/IGTD_AdaptiveRes_Multiclass/xgb_model.json",
+  "xgb_best_iteration": 387,
+  "objective": "multi:softprob",
+  "device": "cpu",
+  "class_names": [
+    "Benign",
+    "Analysis",
+    "Backdoor",
+    "DoS",
+    "Exploits",
+    "Fuzzers",
+    "Generic",
+    "Reconnaissance",
+    "Shellcode",
+    "Worms"
+  ]
+}

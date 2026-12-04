@@ -81,7 +81,7 @@ export function ChatView({ alertId, onReportSaved }: Props) {
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 && (
           <div className="space-y-2 text-muted">
-            <Sparkles className="text-accent" size={20} aria-hidden />
+            <Sparkles className="text-fg" size={20} aria-hidden />
             <p>{alertId ? `Ask about alert ${alertId}.` : 'Open an alert and use “Analyze with AI” to give the assistant context.'}</p>
             <p className="text-xs">Responses are mock data. The assistant only advises; a human approves every action.</p>
           </div>
@@ -96,7 +96,7 @@ export function ChatView({ alertId, onReportSaved }: Props) {
                 saved[m.id] ? (
                   <p className="num text-xs text-ok-fg">Saved as {saved[m.id].id} (pending analyst review)</p>
                 ) : (
-                  <button type="button" disabled={savingId === m.id} onClick={() => void saveReport(m)} className="flex min-h-11 items-center gap-2 rounded-ctl border border-accent px-3 text-accent disabled:opacity-60">
+                  <button type="button" disabled={savingId === m.id} onClick={() => void saveReport(m)} className="flex min-h-11 items-center gap-2 glass-ctl px-3 disabled:opacity-60">
                     <FilePlus2 size={16} aria-hidden />{savingId === m.id ? 'Saving…' : 'Create Incident Report'}
                   </button>
                 )
@@ -111,11 +111,11 @@ export function ChatView({ alertId, onReportSaved }: Props) {
       <div className="space-y-2 border-t border-line p-3">
         <div className="flex flex-wrap gap-2">
           {QUICK_ACTIONS.map((s) => (
-            <button key={s} type="button" disabled={busy || !alertId} onClick={() => void send(s)} className="min-h-11 rounded-full border border-line px-3 text-xs text-fg-2 hover:bg-surface disabled:opacity-50">{s}</button>
+            <button key={s} type="button" disabled={busy || !alertId} onClick={() => void send(s)} className="min-h-11 rounded-full border border-line px-3 text-xs text-fg-2 hover:bg-hover disabled:opacity-50">{s}</button>
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); void send(input) }} className="flex gap-2">
-          <input aria-label="Message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask the assistant…" className="min-h-11 min-w-0 flex-1 rounded-ctl border border-line bg-surface px-3 text-fg placeholder:text-muted" />
+          <input aria-label="Message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask the assistant…" className="min-h-11 min-w-0 flex-1 glass-ctl px-3 text-fg placeholder:text-muted" />
           <button type="submit" aria-label="Send" disabled={busy || !input.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl bg-accent text-accent-fg disabled:opacity-50"><Send size={18} aria-hidden /></button>
         </form>
         <p className="text-center text-[11px] text-muted">Powered by Gemini (mock)</p>

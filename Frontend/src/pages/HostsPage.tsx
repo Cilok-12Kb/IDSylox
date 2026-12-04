@@ -43,7 +43,7 @@ export function HostsPage() {
                 <div><dt className="text-xs text-muted">Flows/sec</dt><dd className="num text-lg">{h.flowsPerSec.toFixed(1)}</dd></div>
                 <div><dt className="text-xs text-muted">Alerts (24h)</dt><dd className="num text-lg">{h.alerts24h}</dd></div>
               </dl>
-              <Link to={`/alerts?ip=${h.ip}`} className="mt-3 inline-flex min-h-11 items-center text-accent hover:underline">View alerts →</Link>
+              <Link to={`/alerts?ip=${h.ip}`} className="mt-3 inline-flex min-h-11 items-center text-fg hover:underline">View alerts →</Link>
             </Card>
           ))}
         </div>

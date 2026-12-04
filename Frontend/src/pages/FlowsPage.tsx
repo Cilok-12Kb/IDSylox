@@ -5,7 +5,7 @@ import { getFlows } from '../services'
 import { ATTACK_CLASSES, type AttackClass, type Flow, type FlowQuery, type Page } from '../types'
 
 const PAGE_SIZE = 15
-const ctl = 'min-h-11 rounded-ctl border border-line bg-panel px-3 text-fg placeholder:text-muted'
+const ctl = 'min-h-11 glass-ctl px-3 text-fg placeholder:text-muted'
 const bytes = (n: number) => (n >= 1024 ? `${(n / 1024).toFixed(1)} KB` : `${n} B`)
 
 export function FlowsPage() {
@@ -36,7 +36,7 @@ export function FlowsPage() {
   const failed = err?.query === q ? err : null
   const totalPages = res ? Math.max(1, Math.ceil(res.page.total / PAGE_SIZE)) : 1
   const go = (d: number) => setQ((p) => ({ ...p, page: (p.page ?? 1) + d }))
-  const pgBtn = 'flex h-11 w-11 items-center justify-center rounded-ctl border border-line disabled:opacity-40'
+  const pgBtn = 'flex h-11 w-11 items-center justify-center glass-ctl disabled:opacity-40'
 
   return (
     <div className="space-y-4">
@@ -45,7 +45,7 @@ export function FlowsPage() {
         <p className="text-muted">Network flows and the model's prediction for each.</p>
       </div>
 
-      <div className="card grid gap-3 p-4 sm:grid-cols-3">
+      <div className="glass-1 grid gap-3 p-4 sm:grid-cols-3">
         <label className="relative sm:col-span-2">
           <span className="sr-only">Search flows</span>
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
@@ -65,16 +65,16 @@ export function FlowsPage() {
         <EmptyState title="No flows match these filters" hint="Try a different class or clear the search." />
       ) : (
         <>
-          <div className="card overflow-x-auto">
+          <div className="glass-1 overflow-x-auto">
             <table className="w-full min-w-[860px] text-left">
-              <thead className="text-xs uppercase text-muted">
+              <thead className="bg-panel text-xs uppercase text-muted">
                 <tr className="border-b border-line">
                   {['Time (UTC)', 'Source → Destination', 'Proto', 'L7', 'In / Out', 'Duration', 'Prediction', 'Conf.'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {page.items.map((f) => (
-                  <tr key={f.id} className="border-b border-line last:border-0 hover:bg-panel">
+                  <tr key={f.id} className="border-b border-line last:border-0 hover:bg-hover">
                     <td className="num px-4 py-2.5 text-fg-2">{f.timestamp.slice(11, 19)}</td>
                     <td className="num px-4 py-2.5 text-fg-2">{f.srcIp}:{f.srcPort} → {f.dstIp}:{f.dstPort}</td>
                     <td className="num px-4 py-2.5">{f.protocol}</td>

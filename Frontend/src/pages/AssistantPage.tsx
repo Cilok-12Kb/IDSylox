@@ -33,7 +33,7 @@ export function AssistantPage() {
           <select
             value={alertId ?? ''}
             onChange={(e) => setParams(e.target.value ? { alert: e.target.value } : {})}
-            className="num min-h-11 max-w-full rounded-ctl border border-line bg-panel px-3 text-sm text-fg"
+            className="num min-h-11 max-w-full glass-ctl px-3 text-sm text-fg"
           >
             <option value="">None</option>
             {options.map((a) => (
@@ -42,7 +42,7 @@ export function AssistantPage() {
           </select>
         </label>
       </div>
-      <section className="card min-h-0 flex-1 overflow-hidden">
+      <section className="glass-1 min-h-0 flex-1 overflow-hidden">
         {/* key resets the conversation when the alert context changes */}
         <ChatView key={current?.id ?? 'none'} alertId={current?.id} />
       </section>

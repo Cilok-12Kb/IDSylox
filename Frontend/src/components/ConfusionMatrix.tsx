@@ -5,13 +5,16 @@ function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
-const ACCENT = hexToRgb(colors.accent)
-const BG = hexToRgb(colors.panel)
+// Warna data — sengaja TIDAK mengikuti tema. Jangan diganti saat redesign.
+const ACCENT = hexToRgb(colors.data.base)
+const BG = hexToRgb(colors.data.bg)
 
 /** Row-normalized heatmap: each cell = share of the actual class (recall view). Counts shown in the title. */
 export function ConfusionMatrix({ matrix }: { matrix: number[][] }) {
   return (
     <div className="overflow-x-auto">
+      {/* Heatmap cells encode data: solid black backdrop, no blur/opacity/filter. */}
+      <div className="mx-auto w-fit rounded-ctl border border-line bg-black p-3">
       <table className="mx-auto border-separate border-spacing-0.5 text-[11px]" aria-label="Confusion matrix, rows are actual class, columns are predicted class">
         <thead>
           <tr>
@@ -39,7 +42,7 @@ export function ConfusionMatrix({ matrix }: { matrix: number[][] }) {
                       key={j}
                       title={`Actual ${ATTACK_CLASSES[i]} → predicted ${ATTACK_CLASSES[j]}: ${v.toLocaleString('en-US')} (${(share * 100).toFixed(1)}%)`}
                       className="num h-9 w-9 rounded-[4px] text-center"
-                      style={{ backgroundColor: `rgb(${r},${g},${b})`, color: t > 0.55 ? colors.accentFg : colors.fg2 }}
+                      style={{ backgroundColor: `rgb(${r},${g},${b})`, color: t > 0.55 ? colors.data.textDark : colors.data.textLight }}
                     >
                       {share >= 0.005 ? (share * 100).toFixed(share >= 0.1 ? 0 : 1) : ''}
                     </td>
@@ -50,6 +53,7 @@ export function ConfusionMatrix({ matrix }: { matrix: number[][] }) {
           })}
         </tbody>
       </table>
+      </div>
       <p className="mt-3 text-center text-xs text-muted">Rows: actual class · Columns: predicted · Values: % of actual class</p>
     </div>
   )

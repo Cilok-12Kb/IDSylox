@@ -9,7 +9,7 @@ const int = (n: number) => n.toLocaleString('en-US')
 
 function Fact({ k, v }: { k: string; v: string }) {
   return (
-    <div className="card p-4">
+    <div className="glass-1 p-4">
       <p className="text-muted">{k}</p>
       <p className="num mt-1 break-words text-lg font-semibold">{v}</p>
     </div>
@@ -55,7 +55,7 @@ export function ModelPage() {
       <Card title="Per-class metrics (test set)">
         <div className="-mx-4 overflow-x-auto">
           <table className="w-full min-w-[560px] text-left">
-            <thead className="text-xs uppercase text-muted">
+            <thead className="bg-panel text-xs uppercase text-muted">
               <tr className="border-b border-line">
                 {['Class', 'Accuracy', 'Precision', 'Recall', 'F1', 'Support'].map((h, i) => <th key={h} className={`px-4 py-2 font-medium ${i > 0 ? 'text-right' : ''}`}>{h}</th>)}
               </tr>
@@ -82,7 +82,7 @@ export function ModelPage() {
           <p className="mb-3 text-muted">Input: <span className="num text-fg-2">{m.architecture.input}</span></p>
           <div className="-mx-4 overflow-x-auto">
             <table className="w-full min-w-[460px] text-left">
-              <thead className="text-xs uppercase text-muted">
+              <thead className="bg-panel text-xs uppercase text-muted">
                 <tr className="border-b border-line">
                   <th className="px-4 py-2 font-medium">Layer</th><th className="px-4 py-2 font-medium">Type</th>
                   <th className="px-4 py-2 font-medium">Output</th><th className="px-4 py-2 text-right font-medium">Params</th>
@@ -91,7 +91,7 @@ export function ModelPage() {
               <tbody className="text-xs">
                 {m.architecture.layers.map((l) => (
                   <tr key={l.name} className="border-b border-line last:border-0">
-                    <td className="num px-4 py-2 text-accent">{l.name}</td>
+                    <td className="num px-4 py-2 text-fg">{l.name}</td>
                     <td className="px-4 py-2 text-fg-2">{l.type}</td>
                     <td className="num px-4 py-2">{l.output}</td>
                     <td className="num px-4 py-2 text-right">{int(l.params)}</td>

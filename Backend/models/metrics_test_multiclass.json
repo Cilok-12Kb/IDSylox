@@ -1,0 +1,39 @@
+{
+  "accuracy": 0.9846173980920152,
+  "macro_f1": 0.6444294599148657,
+  "weighted_f1": 0.9841727274576398,
+  "mcc": 0.8522425735590344,
+  "roc_auc_ovr_macro": 0.9967592087250218,
+  "pr_auc_macro": 0.6856033996019744,
+  "model": "CNN",
+  "n_params": 306154,
+  "train_time_sec": 2807.9955036640167,
+  "n_test": 213943,
+  "class_names": [
+    "Benign",
+    "Analysis",
+    "Backdoor",
+    "DoS",
+    "Exploits",
+    "Fuzzers",
+    "Generic",
+    "Reconnaissance",
+    "Shellcode",
+    "Worms"
+  ],
+  "epochs": 20,
+  "class_weight_scheme": "sqrt_balanced",
+  "max_class_weight_ratio": 50.0,
+  "class_weights": {
+    "0": 1.0,
+    "1": 40.63170904375687,
+    "2": 20.930271810544998,
+    "3": 18.453496663464477,
+    "4": 6.889516082098296,
+    "5": 7.827115131102478,
+    "6": 15.843546917318253,
+    "7": 10.95217921674109,
+    "8": 29.180608054585345,
+    "9": 50.0
+  }
+}

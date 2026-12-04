@@ -8,7 +8,7 @@ const RANGES = [
   { label: 'Last 6 hours', ms: 6 * 3600_000 },
   { label: 'Last 24 hours', ms: 24 * 3600_000 },
 ]
-const ctl = 'min-h-11 rounded-ctl border border-line bg-panel px-3 text-fg placeholder:text-muted'
+const ctl = 'min-h-11 glass-ctl px-3 text-fg placeholder:text-muted'
 
 interface Props {
   q: AlertQuery
@@ -21,7 +21,7 @@ interface Props {
 
 export function AlertFilters({ q, search, ip, onSearch, onIp, onPatch }: Props) {
   return (
-    <div className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+    <div className="glass-1 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
       <label className="relative sm:col-span-2">
         <span className="sr-only">Search alerts</span>
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />

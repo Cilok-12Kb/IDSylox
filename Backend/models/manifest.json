@@ -1,0 +1,91 @@
+{
+  "project": "IDSylox",
+  "generated_at": "2026-12-04 08:25:15",
+  "files": {
+    "NF-UNSW-NB15-v3-preprocessed-multiclass-nosmote_class_mapping.json": {
+      "bytes": 225,
+      "sha256": "ed8988b08095395e0544f65072a30da1971e4f2fa2214b6cac4fe49474e6c6c7"
+    },
+    "adaptive_feature_pixel_assignment.csv": {
+      "bytes": 53279,
+      "sha256": "5e0903c9a1f70b004d8c0160ee8f063ab64b82d07be11023a4045cfdf2535d91"
+    },
+    "cnn_model_best_multiclass.keras": {
+      "bytes": 1318678,
+      "sha256": "2fe022c9580e97a48b8dd1e7e86e34ff8a444a763083db956f1dbc62fc391d8a"
+    },
+    "cnn_model_best_multiclass.weights.h5": {
+      "bytes": 6219168,
+      "sha256": "f2a9b34a3893ebfffa65f67865a2654bc44fb78bd226132327a8a51ba93b9441"
+    },
+    "colormap_lut_rgb_uint8.npy": {
+      "bytes": 896,
+      "sha256": "cfeadc642db6146276444feafac6d61238e9863016be5dab6f4a2b0255eebf06"
+    },
+    "confusion_matrix_test_multiclass.csv": {
+      "bytes": 444,
+      "sha256": "4ab194e1dc7d97b09fb0c6ebece06dbf99ab730d2165b07d3fd45db120e67b56"
+    },
+    "diagnosis_per_attack_class.csv": {
+      "bytes": 420,
+      "sha256": "e47c320d58efe9618cc12ab13c0ca7f34b9532ce6ac3a80ef78c1a873b9a54fc"
+    },
+    "feature_ranking.csv": {
+      "bytes": 33329,
+      "sha256": "89a3cbd1d75bd96c8e25f27acc9ce12693753ccca94cc070fe465fa73a6cbf7a"
+    },
+    "golden_expected_predictions.npz": {
+      "bytes": 783698,
+      "sha256": "90f764bcfef523d43773717eabc13eb3adfd2309b8157f0544eb1836def995f0"
+    },
+    "golden_test_images_uint8.npy": {
+      "bytes": 762176,
+      "sha256": "1c9481ee68a04967c44c05a7cf01c558094d7e53cb81a97288565552bf9c9934"
+    },
+    "golden_test_raw.csv": {
+      "bytes": 38548,
+      "sha256": "73a694bec2bb8525a97863618ef4e38b4c845a966fab46987c1f92875fefe806"
+    },
+    "golden_test_transformed.npz": {
+      "bytes": 594407,
+      "sha256": "69b0f440d5f84304079711f231250bc0ae57ba51b9c2356f25c59ad0f108843d"
+    },
+    "image_config.json": {
+      "bytes": 18739,
+      "sha256": "f9d61fe4214c1c6b92e4973e4279f38c7aa3e64c812fa5742b79607d8bb46d95"
+    },
+    "metrics_test_multiclass.json": {
+      "bytes": 869,
+      "sha256": "71549991165a84e25f80a0dd3643ff6485f5a6f9536cf483b0e776f8e9c9a375"
+    },
+    "model_config.json": {
+      "bytes": 2320,
+      "sha256": "7a29f3ab19fb771dfe7cde293c85cd3eab3783431ccf09d38714aa2a7add186b"
+    },
+    "per_class_metrics_test_multiclass.csv": {
+      "bytes": 889,
+      "sha256": "e6ce06964241a78c5b2850ae5788c715aacac38c23560da8aaacee33ff2700fd"
+    },
+    "pixel_source_index.npy": {
+      "bytes": 10496,
+      "sha256": "7096ff2085d46969bfa96fcc5e98840020c6d12ec74e2c2f8ff8397af9f480bc"
+    },
+    "preprocessing_config.json": {
+      "bytes": 55332,
+      "sha256": "e7eaee72d5c6002483fa6fee5d47c8dfcf2a9a850210a0879c671b367e601610"
+    },
+    "preprocessing_onehot_encoder.joblib": {
+      "bytes": 6855,
+      "sha256": "b88f9cfa2dcd4be05014f64af3b904a07bbc1aa30ff522ec876576ec1b34f679"
+    },
+    "preprocessing_robust_scaler.joblib": {
+      "bytes": 2279,
+      "sha256": "f8ad8e11be5399ee63d4fd9ed6f9ddf086f5612a58f5b554fe070b39426646b8"
+    },
+    "ranking_metadata.json": {
+      "bytes": 584,
+      "sha256": "b9acfaca06c1ac0433da86178082b51c5b834dcb5b5bab7f60327a9dc92193be"
+    }
+  },
+  "missing_required": []
+}
