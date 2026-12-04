@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react'
+import { useRipple } from './Ripple'
 
 type Variant = 'primary' | 'ghost' | 'danger'
 
@@ -15,7 +16,23 @@ export function GlassButton({
   variant = 'ghost',
   className = '',
   type = 'button',
+  children,
+  onPointerDown,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  return <button type={type} className={buttonClass(variant, className)} {...rest} />
+  const { onPointerDown: ripple, ripples } = useRipple({ primary: variant === 'primary' })
+  return (
+    <button
+      type={type}
+      className={buttonClass(variant, `relative overflow-hidden ${className}`)}
+      onPointerDown={(e) => {
+        ripple(e)
+        onPointerDown?.(e)
+      }}
+      {...rest}
+    >
+      {children}
+      {ripples}
+    </button>
+  )
 }

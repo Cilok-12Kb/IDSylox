@@ -7,10 +7,10 @@ import { CommandPalette } from '../components/CommandPalette'
 import { Logo } from '../components/Logo'
 import { Toasts } from '../components/Toasts'
 import { Topbar } from '../components/Topbar'
-import { Backdrop } from '../components/ui'
+import { Backdrop, useRipple } from '../components/ui'
 import { DUR, EASE, pageVariants } from '../theme/motion'
 import { useApplyPreferences, useMotionAllowed } from '../theme/usePreferences'
-import { NAV_ITEMS } from './nav'
+import { NAV_ITEMS, type NavItem } from './nav'
 
 const linkBase = 'flex min-h-11 items-center gap-3 rounded-ctl px-3 text-sm font-medium transition-colors'
 
@@ -27,6 +27,30 @@ function ActiveBar({ axis }: { axis: 'x' | 'y' }) {
   )
 }
 
+/** Sidebar item with click ripple (clipped by overflow-hidden) and the gliding active bar. */
+function SideLink({ to, label, icon: Icon }: { to: string; label: string; icon: NavItem['icon'] }) {
+  const { onPointerDown, ripples } = useRipple()
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      title={label}
+      onPointerDown={onPointerDown}
+      className={({ isActive }) => `${linkBase} relative justify-center overflow-hidden xl:justify-start ${isActive ? 'bg-active text-fg' : 'text-fg-2 hover:bg-hover hover:text-fg'}`}
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && <ActiveBar axis="y" />}
+          <Icon size={18} aria-hidden />
+          <span className="hidden xl:inline">{label}</span>
+          <span className="sr-only xl:hidden">{label}</span>
+          {ripples}
+        </>
+      )}
+    </NavLink>
+  )
+}
+
 /** Desktop: full sidebar. Tablet (md): icon rail. Phone: hidden (bottom tabs instead). */
 function Sidebar() {
   return (
@@ -36,24 +60,7 @@ function Sidebar() {
         <span className="hidden xl:block"><Logo /></span>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto p-2 xl:p-3" aria-label="Main">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            title={label}
-            className={({ isActive }) => `${linkBase} relative justify-center xl:justify-start ${isActive ? 'bg-active text-fg' : 'text-fg-2 hover:bg-hover hover:text-fg'}`}
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && <ActiveBar axis="y" />}
-                <Icon size={18} aria-hidden />
-                <span className="hidden xl:inline">{label}</span>
-                <span className="sr-only xl:hidden">{label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
+        {NAV_ITEMS.map((item) => <SideLink key={item.to} {...item} />)}
       </nav>
       <p className="num hidden border-t border-line p-4 text-xs text-muted xl:block">v0.1 · mock data</p>
     </aside>

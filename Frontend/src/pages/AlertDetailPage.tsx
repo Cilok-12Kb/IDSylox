@@ -6,7 +6,7 @@ import { ImportanceChart, ProbabilityChart } from '../components/detailCharts'
 import { BackLink, FeatureTable, SourceTimeline } from '../components/DetailParts'
 import { FlowImageViewer } from '../components/FlowImageViewer'
 import { AlertStatusSelect } from '../components/Badges'
-import { Card, ClassDot, ErrorState, PageHeader, SeverityBadge, Skeleton } from '../components/ui'
+import { Card, ClassDot, ErrorState, LiquidFill, PageHeader, SeverityBadge, Skeleton } from '../components/ui'
 import { getAlertDetail, updateAlertStatus } from '../services'
 import type { AlertDetail, AlertStatus } from '../types'
 
@@ -94,7 +94,10 @@ export function AlertDetailPage() {
             <span>{new Date(alert.timestamp).toISOString().replace('T', ' ').slice(0, 19)} UTC</span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <LiquidFill value={alert.confidence * 100} label="Prediction confidence" size={72}>
+            <span className="num text-sm font-semibold">{(alert.confidence * 100).toFixed(0)}%</span>
+          </LiquidFill>
           <AlertStatusSelect value={alert.status} onChange={changeStatus} disabled={saving} />
           {/* AI element: rotating gradient border + sparkle icon. */}
           <button type="button" onClick={() => setAiOpen(true)} className="ai-border flex min-h-11 items-center gap-2 rounded-ctl px-4 font-medium text-fg">

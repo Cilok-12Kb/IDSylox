@@ -387,6 +387,67 @@ html[data-solid='true'] .app-backdrop {
   opacity: 0.04;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
+@keyframes ripple {
+  from {
+    opacity: 1;
+    transform: scale(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+.ripple-wave {
+  animation: ripple 500ms var(--ease) forwards;
+  transform: scale(0);
+}
+@keyframes wave-x {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes bubble-up {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--dx, 0px), var(--rise, -120px), 0);
+    opacity: 0.9;
+  }
+}
+@keyframes bubble-pop {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@keyframes spark {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--sx), var(--sy));
+    opacity: 0;
+  }
+}
+@keyframes goo-orbit {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(var(--gx, 9px));
+  }
+}
 @keyframes live-pulse {
   0%,
   100% {

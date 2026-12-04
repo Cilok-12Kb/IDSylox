@@ -1,7 +1,7 @@
-import { BrainCircuit } from 'lucide-react'
+import { BrainCircuit, Target } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ConfusionMatrix } from '../components/ConfusionMatrix'
-import { Card, ClassDot, ErrorState, Skeleton, PageHeader } from '../components/ui'
+import { Card, ClassDot, ErrorState, LiquidFill, Skeleton, PageHeader } from '../components/ui'
 import { getModelInfo } from '../services'
 import type { ModelInfo } from '../types'
 
@@ -42,6 +42,15 @@ export function ModelPage() {
         <Fact k="Samples (train / val / test)" v={`${int(m.dataset.train)} / ${int(m.dataset.validation)} / ${int(m.dataset.test)}`} />
         <Fact k="Parameters" v={int(m.architecture.totalParams)} />
       </div>
+
+      <Card title="Model accuracy" icon={Target}>
+        <div className="flex flex-wrap items-center gap-6">
+          <LiquidFill value={m.overall.accuracy * 100} label="Overall accuracy" size={120}>
+            <span className="font-display text-2xl font-semibold tabular-nums">{(m.overall.accuracy * 100).toFixed(1)}%</span>
+          </LiquidFill>
+          <p className="max-w-md text-sm text-muted">Share of test-set flows classified correctly. The vessel fills up to the measured accuracy.</p>
+        </div>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Fact k="Overall accuracy" v={pct(m.overall.accuracy)} />
