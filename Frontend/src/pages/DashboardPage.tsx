@@ -62,7 +62,7 @@ export function DashboardPage() {
         subtitle="Network activity over the last 24 hours"
         actions={
           <span className="glass-ctl flex items-center gap-2 px-3 py-1.5 text-xs text-ok-fg" role="status">
-            <Activity size={14} aria-hidden />
+            <Activity size={14} className="live-pulse" aria-hidden />
             Live
           </span>
         }

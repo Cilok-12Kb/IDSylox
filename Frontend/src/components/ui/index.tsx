@@ -7,6 +7,8 @@ import { GlassBadge } from './GlassBadge'
 import { GlassButton } from './GlassButton'
 import { GlassCard } from './GlassCard'
 
+export { AnimatedNumber } from './AnimatedNumber'
+export { Reveal } from './Reveal'
 export { Backdrop } from './Backdrop'
 export { GlassBadge } from './GlassBadge'
 export { GlassButton, buttonClass } from './GlassButton'
@@ -50,7 +52,7 @@ const SEVERITY_DOT_GLOW: Record<Severity, string | undefined> = {
 /** Severity is conveyed by text label as well as color (PRD §11.1). */
 export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
-    <GlassBadge tone={SEVERITY_BADGE[severity]} glow={SEVERITY_GLOW[severity]}>
+    <GlassBadge tone={SEVERITY_BADGE[severity]} glow={`${SEVERITY_GLOW[severity] ?? ''} ${severity === 'critical' ? 'badge-ring' : ''}`}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" style={{ boxShadow: SEVERITY_DOT_GLOW[severity] }} aria-hidden />
       {SEVERITY_LABEL[severity]}
     </GlassBadge>

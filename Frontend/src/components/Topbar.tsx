@@ -76,7 +76,7 @@ export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
         className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium lg:flex ${live ? 'bg-ok-bg text-ok-fg' : 'bg-flagged-bg text-flagged-fg'}`}
         role="status"
       >
-        <Radio size={14} aria-hidden />
+        <Radio size={14} className={live ? 'live-pulse' : ''} aria-hidden />
         <span>Sensor: {sensor ? (live ? 'Live' : sensor.state) : '…'}</span>
         {sensor && <span className="num text-muted">{sensor.name}</span>}
       </div>

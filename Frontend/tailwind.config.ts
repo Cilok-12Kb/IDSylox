@@ -60,6 +60,7 @@ export default {
         'row-in': 'row-in 600ms ease-out',
         dash: 'dash 1.2s linear infinite',
         'dash-fast': 'dash 0.45s linear infinite',
+        shimmer: 'shimmer 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite',
       },
       borderRadius: { card: glass.radiusCard, ctl: glass.radiusCtl },
     },

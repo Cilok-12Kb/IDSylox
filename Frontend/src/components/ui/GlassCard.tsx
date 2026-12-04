@@ -1,4 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
+import { motion } from 'motion/react'
+import { itemVariants } from '../../theme/motion'
 import type { ReactNode } from 'react'
 
 /** Card header: small icon in a 28px glass tile + title (18/600) + actions on the right. */
@@ -35,9 +37,9 @@ export function GlassCard({
   interactive?: boolean
 }) {
   return (
-    <section className={`glass-1 p-5 ${interactive ? 'grad-border card-hover' : ''} ${className}`}>
+    <motion.section variants={itemVariants} className={`glass-1 p-5 ${interactive ? 'grad-border card-hover' : ''} ${className}`}>
       {title && <CardHeader title={title} icon={icon} action={action} />}
       {children}
-    </section>
+    </motion.section>
   )
 }

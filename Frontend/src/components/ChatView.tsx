@@ -1,11 +1,22 @@
 import { FilePlus2, Send, Sparkles } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { QUICK_ACTIONS } from './chatActions'
 import { useStreamedText } from '../hooks/useStreamedText'
 import { askAssistant, createIncidentReport } from '../services'
 import type { ChatMessage, Incident } from '../types'
 import { Markdown } from './Markdown'
+import { DUR, EASE } from '../theme/motion'
+import { useMotionAllowed } from '../theme/usePreferences'
 
+
+/** New chat message: fade up (transform + opacity). */
+function useFadeUp() {
+  const allowed = useMotionAllowed()
+  return allowed
+    ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: DUR.base, ease: EASE } }
+    : {}
+}
 
 interface Msg extends ChatMessage {
   stream?: boolean
@@ -20,7 +31,7 @@ function AssistantBubble({ m, onTick }: { m: Msg; onTick: () => void }) {
   return (
     <div className="max-w-[95%] rounded-card border border-line bg-surface px-3 py-2">
       <Markdown source={visible} />
-      {!done && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-accent align-middle" aria-hidden />}
+      {!done && <span className="caret-blink ml-0.5 inline-block h-4 w-1.5 bg-fg align-middle" aria-hidden />}
     </div>
   )
 }
@@ -38,6 +49,7 @@ export function ChatView({ alertId, onReportSaved }: Props) {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState<Record<string, Incident>>({})
   const [savingId, setSavingId] = useState<string | null>(null)
+  const fadeUp = useFadeUp()
   const endRef = useRef<HTMLDivElement>(null)
   const scroll = useCallback(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
@@ -88,9 +100,9 @@ export function ChatView({ alertId, onReportSaved }: Props) {
         )}
         {messages.map((m) =>
           m.role === 'user' ? (
-            <div key={m.id} className="ml-auto max-w-[85%] rounded-card btn-primary px-3 py-2">{m.content}</div>
+            <motion.div key={m.id} {...fadeUp} className="ml-auto max-w-[85%] rounded-card btn-primary px-3 py-2">{m.content}</motion.div>
           ) : (
-            <div key={m.id} className="space-y-2">
+            <motion.div key={m.id} {...fadeUp} className="space-y-2">
               <AssistantBubble m={m} onTick={scroll} />
               {m.reportable && alertId && (
                 saved[m.id] ? (
@@ -101,10 +113,14 @@ export function ChatView({ alertId, onReportSaved }: Props) {
                   </button>
                 )
               )}
-            </div>
+            </motion.div>
           ),
         )}
-        {busy && <div className="w-28 animate-pulse rounded-card border border-line bg-surface px-3 py-2 text-muted">Thinking…</div>}
+        {busy && (
+          <div className="flex w-fit items-center gap-1.5 rounded-card border border-line bg-surface px-4 py-3" role="status" aria-label="Assistant is typing">
+            <span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" />
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 

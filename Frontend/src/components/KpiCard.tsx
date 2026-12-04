@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { Area, AreaChart, ResponsiveContainer } from 'recharts'
 import type { Kpi } from '../types'
 import { accent, colors } from '../theme/tokens'
-import { Skeleton } from './ui'
+import { AnimatedNumber, Skeleton } from './ui'
 
 export function KpiCardSkeleton() {
   return (
@@ -29,12 +29,7 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
       <p className="t-label">{kpi.label}</p>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <p className="font-display text-[28px] font-semibold leading-none tabular-nums">
-          <span className="text-grad">
-            {kpi.value.toLocaleString('en-US', {
-              minimumFractionDigits: kpi.decimals,
-              maximumFractionDigits: kpi.decimals,
-            })}
-          </span>
+          <AnimatedNumber className="text-grad" value={kpi.value} decimals={kpi.decimals} />
           {kpi.unit && <span className="ml-1 font-sans text-sm font-normal text-muted">{kpi.unit}</span>}
         </p>
         <span className={`num flex items-center text-xs font-medium ${tone}`}>

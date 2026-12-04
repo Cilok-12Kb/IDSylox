@@ -1,7 +1,9 @@
 import type { LucideIcon } from 'lucide-react'
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { motion } from 'motion/react'
 import { Link } from 'react-router-dom'
+import { itemVariants } from '../../theme/motion'
 
 export interface Crumb {
   label: string
@@ -26,7 +28,7 @@ export function PageHeader({
   icon?: LucideIcon
 }) {
   return (
-    <header className="space-y-2">
+    <motion.header variants={itemVariants} className="space-y-2">
       {crumbs && crumbs.length > 0 && (
         <nav aria-label="Breadcrumb" className="no-print">
           <ol className="flex flex-wrap items-center gap-1 text-xs text-muted">
@@ -53,6 +55,6 @@ export function PageHeader({
         </div>
         {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
       </div>
-    </header>
+    </motion.header>
   )
 }

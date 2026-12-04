@@ -1,9 +1,18 @@
 import { ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import type { Alert } from '../types'
+import { colors } from '../theme/tokens'
+import type { Alert, Severity } from '../types'
 import { ClassDot, SeverityBadge } from './ui'
 
 const time = (iso: string) => new Date(iso).toISOString().slice(11, 19)
+
+/** Row glow color per severity (the severity's own color; fades out in 1.5s via .row-new). */
+const FLASH: Record<Severity, string> = {
+  critical: colors.sev.critical.fg,
+  high: colors.sev.high.fg,
+  medium: colors.sev.medium.fg,
+  low: colors.sev.low.fg,
+}
 
 export function RecentAlerts({ alerts, highlightId }: { alerts: Alert[]; highlightId?: string | null }) {
   const nav = useNavigate()
@@ -25,7 +34,8 @@ export function RecentAlerts({ alerts, highlightId }: { alerts: Alert[]; highlig
               tabIndex={0}
               onClick={() => nav(`/alerts/${a.id}`)}
               onKeyDown={(e) => e.key === 'Enter' && nav(`/alerts/${a.id}`)}
-              className={`cursor-pointer border-b border-line last:border-0 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none ${a.id === highlightId ? 'animate-row-in' : ''}`}
+              className={`cursor-pointer border-b border-line last:border-0 hover:bg-hover focus-visible:bg-hover focus-visible:outline-none ${a.id === highlightId ? 'row-new' : ''}`}
+              style={a.id === highlightId ? ({ '--flash': FLASH[a.severity] } as React.CSSProperties) : undefined}
             >
               <td className="num px-3 py-2.5 text-fg-2">{time(a.timestamp)}</td>
               <td className="px-3 py-2.5"><SeverityBadge severity={a.severity} /></td>

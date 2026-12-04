@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts'
 import { classColors } from '../constants'
+import { useMountAnimation } from '../hooks/useMountAnimation'
 import { colors } from '../theme/tokens'
 import { GlassTooltip } from './ui'
 import { ATTACK_CLASSES, type AttackClass, type TrafficPoint } from '../types'
@@ -18,10 +19,16 @@ import { ATTACK_CLASSES, type AttackClass, type TrafficPoint } from '../types'
 const hhmm = (iso: string) => new Date(iso).toISOString().slice(11, 16)
 
 export function TrafficChart({ data }: { data: TrafficPoint[] }) {
+  // Animate only the first render; live updates must not replay the whole chart.
+  const first = useMountAnimation()
+  // Recharts 3 deep-freezes the array it receives. The live mock mutates the SAME `traffic`
+  // objects (mocks/live.ts), which then throws "read only property". Give the chart its own copy.
+  // The array identity never changes between ticks, so copy on every render (not memoised).
+  const chartData = data.map((p) => ({ ...p }))
   return (
     <div className="h-64 sm:h-72" role="img" aria-label="Traffic per minute, benign versus malicious, last 24 hours">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
+        <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
           <defs>
             <linearGradient id="gBenign" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={colors.benign} stopOpacity={0.35} />
@@ -36,8 +43,8 @@ export function TrafficChart({ data }: { data: TrafficPoint[] }) {
           <XAxis dataKey="timestamp" tickFormatter={hhmm} stroke={colors.grid} tick={{ fontSize: 11, fill: colors.dim }} minTickGap={48} />
           <YAxis stroke={colors.grid} tick={{ fontSize: 11, fill: colors.dim }} width={48} />
           <Tooltip content={<GlassTooltip labelFormatter={(l) => `${hhmm(String(l))} UTC`} />} cursor={{ stroke: colors.dim }} />
-          <Area type="monotone" name="Benign" dataKey="benign" stroke={colors.benign} fill="url(#gBenign)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-          <Area type="monotone" name="Malicious" dataKey="malicious" stroke={colors.sev.critical.fg} fill="url(#gMal)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+          <Area type="monotone" name="Benign" dataKey="benign" stroke={colors.benign} fill="url(#gBenign)" strokeWidth={1.5} dot={false} isAnimationActive={first} animationDuration={800} />
+          <Area type="monotone" name="Malicious" dataKey="malicious" stroke={colors.sev.critical.fg} fill="url(#gMal)" strokeWidth={1.5} dot={false} isAnimationActive={first} animationDuration={800} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

@@ -1,4 +1,5 @@
 import { Ellipsis } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '../components/ErrorBoundary'
@@ -7,10 +8,24 @@ import { Logo } from '../components/Logo'
 import { Toasts } from '../components/Toasts'
 import { Topbar } from '../components/Topbar'
 import { Backdrop } from '../components/ui'
-import { useApplyPreferences } from '../theme/usePreferences'
+import { DUR, EASE, pageVariants } from '../theme/motion'
+import { useApplyPreferences, useMotionAllowed } from '../theme/usePreferences'
 import { NAV_ITEMS } from './nav'
 
 const linkBase = 'flex min-h-11 items-center gap-3 rounded-ctl px-3 text-sm font-medium transition-colors'
+
+/** Gradient active indicator. Shared layoutId: it glides between items instead of jumping. */
+function ActiveBar({ axis }: { axis: 'x' | 'y' }) {
+  const allowed = useMotionAllowed()
+  return (
+    <motion.span
+      layoutId={axis === 'y' ? 'nav-bar-side' : 'nav-bar-bottom'}
+      transition={{ duration: allowed ? DUR.base : 0, ease: EASE }}
+      className={axis === 'y' ? 'grad-line-y absolute inset-y-2 left-0 w-0.5 rounded-full' : 'grad-line-x absolute inset-x-4 top-0 h-0.5 rounded-full'}
+      aria-hidden
+    />
+  )
+}
 
 /** Desktop: full sidebar. Tablet (md): icon rail. Phone: hidden (bottom tabs instead). */
 function Sidebar() {
@@ -31,7 +46,7 @@ function Sidebar() {
           >
             {({ isActive }) => (
               <>
-                {isActive && <span className="grad-line-y absolute inset-y-2 left-0 w-0.5 rounded-full" aria-hidden />}
+                {isActive && <ActiveBar axis="y" />}
                 <Icon size={18} aria-hidden />
                 <span className="hidden xl:inline">{label}</span>
                 <span className="sr-only xl:hidden">{label}</span>
@@ -66,7 +81,7 @@ function BottomTabs() {
           <NavLink key={to} to={to} end={to === '/'} onClick={() => setMoreOpen(false)} className={({ isActive }) => `${tab} ${isActive ? 'text-fg' : 'text-dim'}`}>
             {({ isActive }) => (
               <>
-                {isActive && <span className="grad-line-x absolute inset-x-4 top-0 h-0.5 rounded-full" aria-hidden />}
+                {isActive && <ActiveBar axis="x" />}
                 <Icon size={20} aria-hidden />{label}
               </>
             )}
@@ -77,6 +92,21 @@ function BottomTabs() {
         </button>
       </div>
     </nav>
+  )
+}
+
+/**
+ * Page transition: every card/header fades + slides 8px (base) with a 40ms stagger.
+ * `motion` entrance on the wrapper's CHILDREN via the shared stagger (see theme/motion.ts), so
+ * no ancestor of a glass card ever has opacity < 1 (that would disable its backdrop blur).
+ * Exit animation is intentionally skipped: it would require the old page to stay mounted.
+ */
+function PageTransition({ children }: { children: React.ReactNode }) {
+  const allowed = useMotionAllowed()
+  return (
+    <motion.div variants={pageVariants} initial={allowed ? 'hidden' : false} animate="show">
+      {children}
+    </motion.div>
   )
 }
 
@@ -106,7 +136,9 @@ export function MainLayout() {
         <main className="flex-1 overflow-y-auto p-4 pb-24 md:p-5 md:pb-5 xl:p-6">
           <div className="mx-auto w-full max-w-[1600px]">
             <ErrorBoundary resetKey={pathname}>
-              <Outlet />
+              <PageTransition key={pathname}>
+                <Outlet />
+              </PageTransition>
             </ErrorBoundary>
           </div>
         </main>
