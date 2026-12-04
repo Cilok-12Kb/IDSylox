@@ -1,0 +1,77 @@
+# ================================================================
+# IDSylox .gitignore
+# Prinsip: hanya kode proyek yang di-commit. Dokumen kerja (PRD,
+# catatan, kontrak API, aturan AI) dan semua file .md selain
+# README.md TIDAK di-commit.
+# ================================================================
+
+# ----- Dokumen & file khusus AI -----
+*.md
+!README.md
+docs/
+.clinerules
+.clinerules/
+.cline/
+memory-bank/
+.claude/
+.cursor/
+.windsurf/
+*.prd
+*.prd.*
+
+# ----- Secrets -----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.venv-*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.ipynb_checkpoints/
+
+# ----- Node / Frontend -----
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ----- Artefak model yang TIDAK dibutuhkan backend -----
+Backend/models/*.joblib
+Backend/models/*.weights.h5
+Backend/reference/
+Backend/requirements-training-wsl.txt
+
+# ----- Data runtime -----
+Backend/data/*
+!Backend/data/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
+*.pcap
+*.pcapng
+logs/
+*.log
+
+# ----- OS & editor -----
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json

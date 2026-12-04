@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useState } from 'react'
+import { ApiKeyField } from '../components/ApiKeyField'
+import { Toggle } from '../components/Toggle'
+import { Card, ErrorState, Skeleton } from '../components/ui'
+import { getSettings, updateSettings } from '../services'
+import type { AppSettings, SettingsData, ThemePref } from '../types'
+
+const ctl = 'min-h-11 w-full rounded-ctl border border-line bg-panel px-3 text-fg'
+
+export function SettingsPage() {
+  const [data, setData] = useState<SettingsData | null>(null)
+  const [draft, setDraft] = useState<AppSettings | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [apiKey, setApiKey] = useState('')
+
+  const load = useCallback(() => {
+    getSettings().then((d) => { setData(d); setDraft(d.settings) }, (e: Error) => setErr(e.message))
+  }, [])
+  useEffect(load, [load])
+
+  // Theme is a dummy preference: it only toggles a class on <html>.
+  useEffect(() => {
+    if (!draft) return
+    document.documentElement.classList.toggle('dark', draft.theme !== 'light')
+  }, [draft])
+
+  if (err) return <ErrorState message={err} onRetry={() => { setErr(null); load() }} />
+  if (!data || !draft) return <div className="space-y-4" aria-busy="true"><Skeleton className="h-10 w-48" /><Skeleton className="h-64" /><Skeleton className="h-48" /></div>
+
+  const set = <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => setDraft({ ...draft, [k]: v })
+  const setNotif = (k: keyof AppSettings['notifications'], v: boolean) =>
+    setDraft({ ...draft, notifications: { ...draft.notifications, [k]: v } })
+
+  const save = async () => {
+    setSaving(true)
+    setNotice(null)
+    try {
+      const saved = await updateSettings({
+        monitoredInterface: draft.monitoredInterface,
+        confidenceThreshold: draft.confidenceThreshold,
+        notifications: draft.notifications,
+        theme: draft.theme,
+        ...(apiKey.trim() ? { geminiApiKey: apiKey.trim() } : {}),
+      })
+      setApiKey('') // never keep the secret in the browser after sending it
+      setDraft(saved)
+      setNotice('Settings saved (mock).')
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Failed to save.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="max-w-3xl space-y-4">
+      <div>
+        <h1 className="font-display text-2xl font-semibold">Settings</h1>
+        <p className="text-muted">Dummy settings. Nothing here affects a real sensor yet.</p>
+      </div>
+
+      <Card title="Monitoring">
+        <div className="space-y-4">
+          <label className="block space-y-1.5">
+            <span className="text-fg-2">Monitored network interface</span>
+            <select className={ctl} value={draft.monitoredInterface} onChange={(e) => set('monitoredInterface', e.target.value)}>
+              {data.interfaces.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}
+            </select>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="flex justify-between text-fg-2">Confidence threshold <span className="num text-accent">{(draft.confidenceThreshold * 100).toFixed(0)}%</span></span>
+            <input type="range" min={0.5} max={0.99} step={0.01} value={draft.confidenceThreshold} onChange={(e) => set('confidenceThreshold', Number(e.target.value))} className="h-11 w-full accent-accent" />
+            <span className="block text-xs text-muted">Predictions below this confidence will not raise an alert.</span>
+          </label>
+        </div>
+      </Card>
+
+      <Card title="Notifications">
+        <Toggle label="Critical alerts" checked={draft.notifications.critical} onChange={(v) => setNotif('critical', v)} />
+        <Toggle label="High alerts" checked={draft.notifications.high} onChange={(v) => setNotif('high', v)} />
+        <Toggle label="Browser push" hint="Requires permission in a later phase" checked={draft.notifications.push} onChange={(v) => setNotif('push', v)} />
+        <Toggle label="Daily email digest" checked={draft.notifications.emailDigest} onChange={(v) => setNotif('emailDigest', v)} />
+      </Card>
+
+      <Card title="Gemini API key">
+        <ApiKeyField configured={draft.geminiKeyConfigured} value={apiKey} onChange={setApiKey} />
+      </Card>
+
+      <Card title="Appearance">
+        <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
+          {(['dark', 'light', 'system'] as ThemePref[]).map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={draft.theme === t} onClick={() => set('theme', t)} className={`min-h-11 rounded-ctl border px-4 capitalize ${draft.theme === t ? 'border-accent bg-accent/10 text-accent' : 'border-line text-fg-2'}`}>{t}</button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">Dummy: only the dark theme is designed (PRD §11); light has no styles yet.</p>
+      </Card>
+
+      <div className="flex items-center gap-3">
+        <button type="button" disabled={saving} onClick={() => void save()} className="min-h-11 rounded-ctl bg-accent px-5 font-medium text-accent-fg disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
+        {notice && <p role="status" className="text-ok-fg">{notice}</p>}
+      </div>
+    </div>
+  )
+}

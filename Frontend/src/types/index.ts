@@ -1,0 +1,349 @@
+export const ATTACK_CLASSES = [
+  'Benign',
+  'Exploits',
+  'Fuzzers',
+  'Generic',
+  'Reconnaissance',
+  'DoS',
+  'Analysis',
+  'Backdoor',
+  'Shellcode',
+  'Worms',
+] as const
+export type AttackClass = (typeof ATTACK_CLASSES)[number]
+
+export type Severity = 'critical' | 'high' | 'medium' | 'low'
+export type Protocol = 'TCP' | 'UDP' | 'ICMP'
+export type AlertStatus = 'new' | 'investigating' | 'resolved' | 'false_positive'
+export const ALERT_STATUSES: AlertStatus[] = ['new', 'investigating', 'resolved', 'false_positive']
+export type SortDir = 'asc' | 'desc'
+export type AlertSortKey = 'timestamp' | 'severity' | 'attackClass' | 'confidence' | 'status'
+export type IncidentStatus = 'open' | 'investigating' | 'mitigated' | 'closed'
+export type HostRole = 'attacker' | 'server' | 'host' | 'sensor'
+export type HostStatus = 'online' | 'offline' | 'under_attack'
+
+export interface Flow {
+  id: string
+  timestamp: string // ISO 8601
+  srcIp: string
+  dstIp: string
+  srcPort: number
+  dstPort: number
+  protocol: Protocol
+  l7Proto: string
+  inBytes: number
+  outBytes: number
+  inPkts: number
+  outPkts: number
+  durationMs: number
+  label: AttackClass // ground-truth label (dataset)
+  predictedClass: AttackClass
+  confidence: number // 0..1
+}
+
+export interface Prediction {
+  flowId: string
+  predictedClass: AttackClass
+  confidence: number
+  probabilities: Record<AttackClass, number>
+}
+
+export interface Alert {
+  id: string
+  flowId: string
+  timestamp: string
+  srcIp: string
+  dstIp: string
+  srcPort: number
+  dstPort: number
+  protocol: Protocol
+  attackClass: Exclude<AttackClass, 'Benign'>
+  severity: Severity
+  confidence: number
+  status: AlertStatus
+  incidentId: string | null
+}
+
+/** One feature's share of the flow image under importance-weighted pixel allocation. */
+export interface FeatureAllocation {
+  feature: string
+  value: number | string
+  importance: number // 0..1, sums to 1 across features
+  pixels: number // pixels allocated (importance-weighted)
+  uniformPixels: number // pixels allocated (uniform baseline)
+  intensity: number // 0..1 normalized feature value, drives pixel brightness
+  gradcam: number // 0..1 mean Grad-CAM activation over its pixels
+}
+
+export interface FlowImage {
+  width: number
+  height: number
+  /** Row-major, length width*height. Each value is the index into `allocations`. */
+  ownerWeighted: number[]
+  ownerUniform: number[]
+  /** Row-major per-pixel noise 0..1 for texture. */
+  noise: number[]
+}
+
+export interface NetflowFeature {
+  name: string
+  value: number | string
+}
+
+export interface AlertDetail {
+  alert: Alert
+  flow: Flow
+  /** All NetFlow features of the flow, as shown to the model pipeline. */
+  features: NetflowFeature[]
+  /** Other flows from the same source IP (excluding this one), newest first. */
+  related: Flow[]
+  prediction: Prediction
+  allocations: FeatureAllocation[]
+  image: FlowImage
+}
+
+export interface Incident {
+  id: string
+  title: string
+  attackClass: Exclude<AttackClass, 'Benign'>
+  severity: Severity
+  status: IncidentStatus
+  srcIp: string
+  dstIp: string
+  startedAt: string
+  endedAt: string
+  alertIds: string[]
+  alertCount: number
+  mitre: { id: string; name: string }[]
+  summary: string
+  /** 'correlation' = built by the correlator; 'ai_report' = saved from the assistant (needs analyst review). */
+  source?: 'correlation' | 'ai_report'
+  /** Markdown report body, present for AI-generated reports. */
+  report?: string
+}
+
+export interface Host {
+  id: string
+  hostname: string
+  ip: string
+  role: HostRole
+  os: string
+  status: HostStatus
+  flowsPerSec: number
+  alerts24h: number
+  lastSeen: string
+}
+
+export interface TrafficPoint {
+  timestamp: string // per minute
+  benign: number // flows during this minute
+  malicious: number // flows during this minute
+  flowsPerSec: number
+  bytesPerSec: number
+  alerts: number
+}
+
+export interface Page<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AlertQuery {
+  page?: number
+  pageSize?: number
+  /** Matches source or destination IP (substring). */
+  ip?: string
+  /** Only alerts newer than now - sinceMs. */
+  sinceMs?: number
+  sortBy?: AlertSortKey
+  sortDir?: SortDir
+  severity?: Severity
+  attackClass?: AttackClass
+  status?: AlertStatus
+  search?: string
+}
+
+export interface FlowQuery {
+  page?: number
+  pageSize?: number
+  predictedClass?: AttackClass
+  search?: string
+}
+
+export interface IncidentQuery {
+  status?: IncidentStatus
+  severity?: Severity
+  attackClass?: AttackClass
+}
+
+export type ChatRole = 'user' | 'assistant'
+export interface ChatMessage {
+  id: string
+  role: ChatRole
+  content: string
+  timestamp: string
+}
+
+export interface AssistantReply {
+  message: ChatMessage
+  /** True when the reply is a full report that can be saved as an incident. */
+  reportable: boolean
+}
+
+/** Contract for the future backend endpoint (POST /api/v1/assistant/chat). Gemini is called server-side only. */
+export interface AssistantRequest {
+  alertId?: string
+  message: string
+}
+
+export interface SensorStatus {
+  state: 'live' | 'paused' | 'offline'
+  name: string
+  lastFlowAt: string
+}
+
+export interface UserProfile {
+  name: string
+  email: string
+  role: 'admin' | 'analyst'
+}
+
+export interface NotificationItem {
+  id: string
+  title: string
+  severity: Severity
+  timestamp: string
+  read: boolean
+}
+
+export interface Kpi {
+  key: 'flows' | 'attacks' | 'critical' | 'accuracy' | 'latency'
+  label: string
+  value: number
+  unit?: string
+  decimals: number
+  changePct: number
+  /** true when an increase is bad (attacks, critical, latency). */
+  higherIsWorse: boolean
+  spark: number[]
+}
+
+export interface TopAttacker {
+  ip: string
+  alerts: number
+  topClass: AttackClass
+}
+
+export interface TopPort {
+  port: number
+  service: string
+  alerts: number
+}
+
+export interface DashboardData {
+  kpis: Kpi[]
+  traffic: TrafficPoint[]
+  classDistribution: { attackClass: AttackClass; count: number }[]
+  recentAlerts: Alert[]
+  topAttackers: TopAttacker[]
+  topPorts: TopPort[]
+}
+
+export interface LiveUpdate {
+  flow: Flow
+  alert: Alert | null
+  data: DashboardData
+}
+
+export type NodeKind = 'router' | 'ids' | 'server' | 'attacker'
+
+export interface NetworkNode {
+  id: string
+  kind: NodeKind
+  label: string
+  ip?: string
+  os: string
+  status: HostStatus
+  /** True while this node is the source of open (new/investigating) alerts. */
+  attacking: boolean
+  flowsPerSec: number
+  flowCount: number
+  alertCount: number
+  recentAlerts: Alert[]
+}
+
+export interface NetworkLink {
+  id: string
+  from: string
+  to: string
+  attacking: boolean
+  flowsPerSec: number
+  alertCount: number
+}
+
+export interface NetworkTopology {
+  nodes: NetworkNode[]
+  links: NetworkLink[]
+  updatedAt: string
+}
+
+export interface IncidentDetail {
+  incident: Incident
+  alerts: Alert[]
+}
+
+export interface ClassMetrics {
+  attackClass: AttackClass
+  /** One-vs-rest accuracy: (TP+TN)/N. */
+  accuracy: number
+  precision: number
+  recall: number
+  f1: number
+  support: number
+}
+
+export interface ModelLayer {
+  name: string
+  type: string
+  output: string
+  params: number
+}
+
+export interface ModelInfo {
+  name: string
+  version: string
+  framework: string
+  fileName: string
+  fileSizeMb: number
+  trainedAt: string
+  avgLatencyMs: number
+  dataset: { name: string; samples: number; train: number; validation: number; test: number; features: number }
+  architecture: { input: string; layers: ModelLayer[]; totalParams: number }
+  metrics: ClassMetrics[]
+  overall: { accuracy: number; macroPrecision: number; macroRecall: number; macroF1: number }
+  /** confusion[actual][predicted], class order = ATTACK_CLASSES. */
+  confusion: number[][]
+}
+
+export type ThemePref = 'dark' | 'light' | 'system'
+
+export interface AppSettings {
+  monitoredInterface: string
+  confidenceThreshold: number
+  notifications: { critical: boolean; high: boolean; push: boolean; emailDigest: boolean }
+  theme: ThemePref
+  /** Only whether a key exists on the backend; the key itself is never returned. */
+  geminiKeyConfigured: boolean
+}
+
+export interface SettingsData {
+  settings: AppSettings
+  interfaces: { id: string; label: string }[]
+}
+
+export type SettingsUpdate = Partial<Omit<AppSettings, 'geminiKeyConfigured'>> & {
+  /** Write-only. Sent to the backend once; never stored or read back by the frontend. */
+  geminiApiKey?: string
+}

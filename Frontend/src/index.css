@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-sm text-fg antialiased;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-line;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-card border border-line bg-surface;
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  /* Light, ink-friendly palette. Only affects print output. */
+  html,
+  body,
+  #root,
+  main {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  aside,
+  header.no-print,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+    color: #444 !important;
+  }
+  .card {
+    background: #fff !important;
+    border: 1px solid #bbb !important;
+    break-inside: avoid;
+  }
+  .print-area * {
+    color: #111 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .print-area a {
+    text-decoration: underline;
+  }
+  .print-area pre,
+  .print-area code {
+    background: #f3f3f3 !important;
+    white-space: pre-wrap;
+  }
+  .print-area tr {
+    break-inside: avoid;
+  }
+  /* Topbar and sidebar sit outside .print-area; hide the layout chrome. */
+  body > #root > div > div > header,
+  body > #root > div > aside {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}

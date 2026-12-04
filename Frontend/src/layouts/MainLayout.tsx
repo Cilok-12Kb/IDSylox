@@ -1,0 +1,106 @@
+import { Ellipsis } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from '../components/ErrorBoundary'
+import { CommandPalette } from '../components/CommandPalette'
+import { Logo } from '../components/Logo'
+import { Toasts } from '../components/Toasts'
+import { Topbar } from '../components/Topbar'
+import { NAV_ITEMS } from './nav'
+
+const linkBase = 'flex min-h-11 items-center gap-3 rounded-ctl px-3 text-sm font-medium transition-colors'
+
+/** Desktop: full sidebar. Tablet (md): icon rail. Phone: hidden (bottom tabs instead). */
+function Sidebar() {
+  return (
+    <aside className="hidden w-16 shrink-0 flex-col border-r border-line bg-panel md:flex xl:w-60">
+      <div className="flex h-16 items-center justify-center border-b border-line xl:justify-start xl:px-4">
+        <span className="xl:hidden"><Logo compact /></span>
+        <span className="hidden xl:block"><Logo /></span>
+      </div>
+      <nav className="flex-1 space-y-1 overflow-y-auto p-2 xl:p-3" aria-label="Main">
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            title={label}
+            className={({ isActive }) => `${linkBase} justify-center xl:justify-start ${isActive ? 'bg-accent/10 text-accent' : 'text-fg-2 hover:bg-surface'}`}
+          >
+            <Icon size={18} aria-hidden />
+            <span className="hidden xl:inline">{label}</span>
+            <span className="sr-only xl:hidden">{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+      <p className="num hidden border-t border-line p-4 text-xs text-muted xl:block">v0.1 · mock data</p>
+    </aside>
+  )
+}
+
+function BottomTabs() {
+  const [moreOpen, setMoreOpen] = useState(false)
+  const primary = NAV_ITEMS.filter((n) => n.primary)
+  const more = NAV_ITEMS.filter((n) => !n.primary)
+  const tab = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px]'
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel md:hidden" aria-label="Main">
+      {moreOpen && (
+        <div className="grid grid-cols-2 gap-1 border-b border-line p-2">
+          {more.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} onClick={() => setMoreOpen(false)} className={({ isActive }) => `${linkBase} ${isActive ? 'bg-accent/10 text-accent' : 'text-fg-2'}`}>
+              <Icon size={18} aria-hidden />{label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+      <div className="flex">
+        {primary.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} end={to === '/'} onClick={() => setMoreOpen(false)} className={({ isActive }) => `${tab} ${isActive ? 'text-accent' : 'text-muted'}`}>
+            <Icon size={20} aria-hidden />{label}
+          </NavLink>
+        ))}
+        <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)} className={`${tab} ${moreOpen ? 'text-accent' : 'text-muted'}`}>
+          <Ellipsis size={20} aria-hidden />More
+        </button>
+      </div>
+    </nav>
+  )
+}
+
+export function MainLayout() {
+  const { pathname } = useLocation()
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const closePalette = useCallback(() => setPaletteOpen(false), [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <div className="flex h-full bg-bg">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar onOpenPalette={() => setPaletteOpen(true)} />
+        <main className="flex-1 overflow-y-auto p-4 pb-24 md:p-5 md:pb-5 xl:p-6">
+          <div className="mx-auto w-full max-w-[1600px]">
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          </div>
+        </main>
+      </div>
+      <BottomTabs />
+      <Toasts />
+      <CommandPalette key={String(paletteOpen)} open={paletteOpen} onClose={closePalette} />
+    </div>
+  )
+}
+
