@@ -1,17 +1,16 @@
 import type { User } from '../types'
+import { ApiError, USE_MOCK, request } from './http'
 
 /**
  * Auth service.
  *
- * TEMPORARY MOCK until backend auth lands (Phase B1). With VITE_USE_MOCK !== 'false' (default),
- * any valid email + a password of >= 8 chars signs in (600 ms delay); "wrongpassword" is always
- * rejected so the error UI can be tested. The mock session lives in sessionStorage.
+ * Mock mode (VITE_USE_MOCK !== 'false'): any valid email + a password of >= 8 chars signs in
+ * (600 ms delay); "wrongpassword" is always rejected. The mock session lives in sessionStorage.
  *
- * API mode (VITE_USE_MOCK=false): POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me
- * with credentials: 'include'. The backend sets an httpOnly cookie; the frontend NEVER stores a
+ * API mode (VITE_USE_MOCK=false): POST /auth/login, POST /auth/logout, GET /auth/me with
+ * credentials: 'include'. The backend sets an httpOnly cookie; the frontend NEVER stores a
  * token in localStorage/sessionStorage.
  */
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 const SESSION_KEY = 'idsylox:mock-session'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -39,10 +38,6 @@ function readMock(): User | null {
   }
 }
 
-async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(`/api/auth${path}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' }, ...init })
-}
-
 /** `remember` is forwarded to the backend (cookie lifetime); the mock ignores it. */
 export async function login(email: string, password: string, remember: boolean): Promise<User> {
   if (USE_MOCK) {
@@ -56,11 +51,17 @@ export async function login(email: string, password: string, remember: boolean):
     }
     return user
   }
-  const res = await apiFetch('/login', { method: 'POST', body: JSON.stringify({ email, password, remember }) })
-  if (!res.ok) throw new AuthError()
-  return (await res.json()) as User
+  try {
+    return await request<User>('/auth/login', { method: 'POST', body: { email, password, remember }, skipUnauthorized: true })
+  } catch (e) {
+    // Same message for wrong email/password; 429 and network errors keep their own text.
+    if (e instanceof ApiError && e.status === 401) throw new AuthError()
+    if (e instanceof ApiError && e.status === 429) throw new AuthError('Too many attempts. Try again in a minute.')
+    throw new AuthError('Cannot reach the server. Try again.')
+  }
 }
 
+/** Always succeeds locally, even if the server is unreachable or the session already expired. */
 export async function logout(): Promise<void> {
   if (USE_MOCK) {
     try {
@@ -70,7 +71,11 @@ export async function logout(): Promise<void> {
     }
     return
   }
-  await apiFetch('/logout', { method: 'POST' })
+  try {
+    await request<void>('/auth/logout', { method: 'POST', skipUnauthorized: true })
+  } catch {
+    /* the local state is cleared by the caller regardless */
+  }
 }
 
 export async function getSession(): Promise<User | null> {
@@ -79,8 +84,7 @@ export async function getSession(): Promise<User | null> {
     return readMock()
   }
   try {
-    const res = await apiFetch('/me')
-    return res.ok ? ((await res.json()) as User) : null
+    return await request<User>('/auth/me', { skipUnauthorized: true })
   } catch {
     return null
   }

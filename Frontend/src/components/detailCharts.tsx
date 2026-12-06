@@ -3,10 +3,10 @@ import { classColors } from '../constants'
 import { colors } from '../theme/tokens'
 import { GlassTooltip } from './ui'
 import { pixelMap } from '../constants/pixelMap'
-import { ATTACK_CLASSES, type Prediction } from '../types'
+import type { AttackClass, Prediction } from '../types'
 
-export function ProbabilityChart({ prediction }: { prediction: Prediction }) {
-  const data = ATTACK_CLASSES.map((c) => ({ name: c, p: prediction.probabilities[c] * 100 })).sort((a, b) => b.p - a.p)
+export function ProbabilityChart({ prediction, classNames }: { prediction: Prediction; classNames: AttackClass[] }) {
+  const data = classNames.map((c) => ({ name: c, p: prediction.probabilities[c] * 100 })).sort((a, b) => b.p - a.p)
   return (
     <div className="h-72" role="img" aria-label="Predicted probability for each of the 10 classes">
       <ResponsiveContainer width="100%" height="100%">

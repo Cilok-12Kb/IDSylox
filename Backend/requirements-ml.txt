@@ -1,0 +1,6 @@
+# Dependensi ML, dipin PERSIS sama dengan environment training (lihat models/model_config.json).
+tensorflow==2.21.0
+keras==3.15.1
+numpy==2.5.3
+h5py==3.14.0
+pandas

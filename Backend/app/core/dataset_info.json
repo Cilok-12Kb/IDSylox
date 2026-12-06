@@ -1,0 +1,9 @@
+{
+  "source": "NF-UNSW-NB15-v3 (notebook B_Preprocessing)",
+  "rawRows": 2365424,
+  "rowsAfterDedup": 2139427,
+  "train": 1711541,
+  "validation": 213943,
+  "test": 213943,
+  "split": "80/10/10 stratified, random_state=42"
+}

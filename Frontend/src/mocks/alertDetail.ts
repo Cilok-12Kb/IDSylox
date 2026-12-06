@@ -86,5 +86,6 @@ export function buildAlertDetail(alertId: string): AlertDetail | undefined {
       probabilities: probs,
     },
     featureValues: featureValues(r),
+    classNames: [...ATTACK_CLASSES],
   }
 }

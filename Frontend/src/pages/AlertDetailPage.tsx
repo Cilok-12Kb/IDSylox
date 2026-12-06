@@ -113,7 +113,7 @@ export function AlertDetailPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Class probabilities" icon={ChartBar}><ProbabilityChart prediction={d.prediction} /></Card>
+        <Card title="Class probabilities" icon={ChartBar}><ProbabilityChart prediction={d.prediction} classNames={d.classNames} /></Card>
         <Card title="Feature importance (top 10)" icon={ListOrdered}><ImportanceChart selected={selectedFeature} onSelect={setSelectedFeature} /></Card>
       </div>
 

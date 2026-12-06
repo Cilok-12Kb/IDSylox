@@ -1,0 +1,97 @@
+"""Dashboard, flows, alerts (mock). Semua butuh login."""
+# ruff: noqa: N803  (nama query param camelCase mengikuti kontrak frontend)
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Query
+
+from app.core.deps import CurrentUser
+from app.mocks import views
+from app.mocks.detail import build_alert_detail
+from app.mocks.store import secs
+from app.ml import artifacts as art
+from app.routers.common import SEV_RANK, Json, Page, Size, Store, paginate
+from app.schemas.api import AlertPatch
+from app.services.model_info import build_model_info
+
+router = APIRouter(tags=["data"])
+
+
+@router.get("/dashboard")
+def dashboard(_: CurrentUser, s: Store) -> Json:
+    mi = build_model_info()
+    with s.lock:
+        return views.dashboard(s, mi)
+
+
+@router.get("/flows")
+def flows(
+    _: CurrentUser, s: Store, page: Page = 1, pageSize: Size = 20,
+    predictedClass: str | None = None, search: str | None = None,
+) -> Json:
+    if predictedClass and predictedClass not in s.class_names:
+        raise HTTPException(status_code=422, detail="Unknown class")
+    term = search.lower() if search else None
+    with s.lock:
+        items = [
+            f for f in s.flows
+            if (not predictedClass or f["predictedClass"] == predictedClass)
+            and (not term or term in f"{f['srcIp']} {f['dstIp']} {f['dstPort']} {f['id']}".lower())
+        ]
+        return paginate(items, page, pageSize)
+
+
+@router.get("/alerts")
+def alerts(
+    _: CurrentUser, s: Store, page: Page = 1, pageSize: Size = 20, ip: str | None = None,
+    sinceMs: Annotated[int | None, Query(ge=0)] = None,
+    sortBy: Literal["timestamp", "severity", "attackClass", "confidence", "status"] = "timestamp",
+    sortDir: Literal["asc", "desc"] = "desc",
+    severity: Literal["critical", "high", "medium", "low"] | None = None,
+    attackClass: str | None = None,
+    status: Literal["new", "investigating", "resolved", "false_positive"] | None = None,
+    search: str | None = None,
+) -> Json:
+    cutoff = datetime.now(UTC).timestamp() - sinceMs / 1000 if sinceMs else 0
+    term = search.strip().lower() if search else None
+    ipq = ip.strip() if ip else None
+
+    def match(a: Json) -> bool:
+        text = f"{a['id']} {a['srcIp']} {a['dstIp']} {a['srcPort']} {a['dstPort']} {a['attackClass']} {a['protocol']}"
+        return (
+            (not severity or a["severity"] == severity)
+            and (not attackClass or a["attackClass"] == attackClass)
+            and (not status or a["status"] == status)
+            and (not ipq or ipq in a["srcIp"] or ipq in a["dstIp"])
+            and (not cutoff or secs(a["timestamp"]) >= cutoff)
+            and (not term or term in text.lower())
+        )
+
+    with s.lock:
+        items = [a for a in s.alerts if match(a)]
+        if sortBy == "severity":
+            items.sort(key=lambda a: SEV_RANK[a["severity"]], reverse=sortDir == "desc")
+        else:
+            items.sort(key=lambda a: a[sortBy], reverse=sortDir == "desc")
+        return paginate(items, page, pageSize)
+
+
+@router.get("/alerts/{alert_id}")
+def alert_detail(alert_id: str, _: CurrentUser, s: Store) -> Json:
+    with s.lock:
+        d = build_alert_detail(s, alert_id, art.feature_ranking_names())
+    if d is None:
+        raise HTTPException(status_code=404, detail=f"Alert {alert_id} not found")
+    return d
+
+
+@router.patch("/alerts/{alert_id}")
+def patch_alert(alert_id: str, body: AlertPatch, _: CurrentUser, s: Store) -> Json:
+    with s.lock:
+        a = next((x for x in s.alerts if x["id"] == alert_id), None)
+        if a is None:
+            raise HTTPException(status_code=404, detail=f"Alert {alert_id} not found")
+        a["status"] = body.status
+        return dict(a)

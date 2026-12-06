@@ -1,12 +1,13 @@
+/** Urutan WAJIB sama dengan Backend/models/model_config.json["class_names"]. */
 export const ATTACK_CLASSES = [
   'Benign',
+  'Analysis',
+  'Backdoor',
+  'DoS',
   'Exploits',
   'Fuzzers',
   'Generic',
   'Reconnaissance',
-  'DoS',
-  'Analysis',
-  'Backdoor',
   'Shellcode',
   'Worms',
 ] as const
@@ -82,6 +83,8 @@ export interface AlertDetail {
    * `pixelMap.features`. The viewer maps these to pixels through pixelMap.json.
    */
   featureValues: number[]
+  /** Class order of `prediction.probabilities`, as reported by the backend. */
+  classNames: AttackClass[]
 }
 
 export interface Incident {
@@ -210,6 +213,10 @@ export interface Kpi {
   /** true when an increase is bad (attacks, critical, latency). */
   higherIsWorse: boolean
   spark: number[]
+  /** Short explanation shown in an info tooltip. */
+  hint?: string
+  /** Companion metrics shown next to the main value (macro-F1 and MCC beside accuracy). */
+  secondary?: { label: string; value: number; unit?: string; decimals: number }[]
 }
 
 export interface TopAttacker {
@@ -278,12 +285,11 @@ export interface IncidentDetail {
 
 export interface ClassMetrics {
   attackClass: AttackClass
-  /** One-vs-rest accuracy: (TP+TN)/N. */
-  accuracy: number
   precision: number
   recall: number
   f1: number
   support: number
+  prAuc: number
 }
 
 export interface ModelLayer {
@@ -293,20 +299,53 @@ export interface ModelLayer {
   params: number
 }
 
+export interface ModelDiagnosis {
+  attackClass: AttackClass
+  nTest: number
+  correctPct: number
+  passedAsBenignPct: number
+  confusedToOtherAttackPct: number
+  mostConfusedWith: AttackClass | null
+}
+
+export interface ModelRepresentation {
+  type: 'adaptive-resolution flow-as-image'
+  imgRows: number
+  imgCols: number
+  channels: number
+  colormap: string
+  /** config_hash of image_config.json (identifies the feature-to-pixel mapping). */
+  mappingHash: string
+  importantZone: { gridSize: number; pixels: number }
+  blockSize: number
+  nImportantFeatures: number
+  nRegularFeatures: number
+  nPaddingPixels: number
+  nFeatures: number
+}
+
 export interface ModelInfo {
+  /** Class order of `confusion` and `metrics`, as reported by the backend. Always index through this. */
+  classNames: AttackClass[]
   name: string
   version: string
   framework: string
   fileName: string
   fileSizeMb: number
   trainedAt: string
-  avgLatencyMs: number
+  /** 'training-gpu' = benchmark from training, NOT this server's CPU. */
+  latency: { valueMs: number; device: 'training-gpu' | 'backend-cpu' }
   dataset: { name: string; samples: number; train: number; validation: number; test: number; features: number }
   architecture: { input: string; layers: ModelLayer[]; totalParams: number }
   metrics: ClassMetrics[]
   overall: { accuracy: number; macroPrecision: number; macroRecall: number; macroF1: number }
-  /** confusion[actual][predicted], class order = ATTACK_CLASSES. */
+  /** confusion[actual][predicted], class order = `classNames`. */
   confusion: number[][]
+  extra?: {
+    headline: { weightedF1: number; mcc: number; rocAucOvrMacro: number; prAucMacro: number; epochs: number; trainTimeSec: number }
+    diagnosis: ModelDiagnosis[]
+    representation: ModelRepresentation
+  }
 }
 
 export type ThemePref = 'dark' | 'light' | 'system'

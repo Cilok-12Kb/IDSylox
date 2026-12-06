@@ -35,7 +35,6 @@ function buildConfusion(): number[][] {
 const sum = (xs: number[]) => xs.reduce((s, v) => s + v, 0)
 
 function deriveMetrics(m: number[][]): ClassMetrics[] {
-  const total = sum(m.map(sum))
   return ATTACK_CLASSES.map((attackClass, i) => {
     const tp = m[i][i]
     const rowSum = sum(m[i])
@@ -44,11 +43,11 @@ function deriveMetrics(m: number[][]): ClassMetrics[] {
     const recall = rowSum ? tp / rowSum : 0
     return {
       attackClass,
-      accuracy: (total - rowSum - colSum + 2 * tp) / total,
       precision,
       recall,
       f1: precision + recall ? (2 * precision * recall) / (precision + recall) : 0,
       support: rowSum,
+      prAuc: precision * recall,
     }
   })
 }
@@ -58,13 +57,14 @@ const metrics = deriveMetrics(confusion)
 const avg = (k: 'precision' | 'recall' | 'f1') => sum(metrics.map((x) => x[k])) / metrics.length
 
 export const modelInfo: ModelInfo = {
+  classNames: [...ATTACK_CLASSES],
   name: 'IDSylox CNN (mock)',
   version: 'v1.0.0-mock',
   framework: 'TensorFlow / Keras (version TBD)',
   fileName: 'idsylox_cnn_v1.h5',
   fileSizeMb: 3.9,
   trainedAt: '2026-10-18T08:15:00Z',
-  avgLatencyMs: 11.8,
+  latency: { valueMs: 11.8, device: 'backend-cpu' },
   dataset: { name: 'NF-UNSW-NB15-v3', samples: 162_350, train: 113_645, validation: 16_235, test: 32_470, features: totalFeatures },
   architecture: {
     input: `${pixelMap.imgRows} × ${pixelMap.imgCols} × 3 (adaptive-resolution flow-as-image)`,

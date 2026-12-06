@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { SEVERITY_TEXT } from '../constants'
 import { useAsync } from '../hooks/useAsync'
-import { getNotifications, getSensorStatus } from '../services'
+import { getNotifications, getSensorStatus, useLiveStatus } from '../services'
 import { Logo } from './Logo'
 import { GooLive } from './ui'
 
@@ -121,6 +121,22 @@ function ProfileMenu() {
     </div>
   )
 }
+function ConnectionBadge() {
+  const status = useLiveStatus()
+  const ok = status === 'connected'
+  const label = ok ? 'Connected' : status === 'connecting' ? 'Connecting\u2026' : 'Disconnected'
+  return (
+    <span
+      role="status"
+      aria-label={`Live feed: ${label}`}
+      className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${ok ? 'bg-ok-bg text-ok-fg' : 'bg-flagged-bg text-flagged-fg'}`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+      <span className="hidden sm:inline">{label}</span>
+    </span>
+  )
+}
+
 export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { data: sensor } = useAsync(getSensorStatus)
   const live = sensor?.state === 'live'
@@ -138,6 +154,7 @@ export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
         {sensor && <span className="num text-muted">{sensor.name}</span>}
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
+        <ConnectionBadge />
         <span
           className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium lg:hidden ${live ? 'bg-ok-bg text-ok-fg' : 'bg-flagged-bg text-flagged-fg'}`}
         >

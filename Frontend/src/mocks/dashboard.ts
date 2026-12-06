@@ -39,7 +39,7 @@ export function buildDashboard(): DashboardData {
     { key: 'flows', label: 'Total Flows (24h)', value: sum(flowSpark), decimals: 0, changePct: change(flowSpark), higherIsWorse: false, spark: flowSpark },
     { key: 'attacks', label: 'Attacks Detected', value: sum(attackSpark), decimals: 0, changePct: change(attackSpark), higherIsWorse: true, spark: attackSpark },
     { key: 'critical', label: 'Active Critical Alerts', value: activeCritical.length, decimals: 0, changePct: change(critSpark), higherIsWorse: true, spark: critSpark },
-    { key: 'accuracy', label: 'Model Accuracy', value: 98.4, unit: '%', decimals: 1, changePct: 0.3, higherIsWorse: false, spark: accSpark },
+    { key: 'accuracy', label: 'Model Accuracy', value: 98.4, unit: '%', decimals: 1, changePct: 0.3, higherIsWorse: false, spark: accSpark, hint: 'Imbalanced dataset (Benign ~95%): high accuracy can mislead. Macro-F1 and MCC are more honest for rare attack classes.', secondary: [{ label: 'Macro-F1', value: 64.4, unit: '%', decimals: 1 }, { label: 'MCC', value: 0.852, decimals: 3 }] },
     { key: 'latency', label: 'Avg Inference Latency', value: 11.8, unit: 'ms', decimals: 1, changePct: -4.2, higherIsWorse: true, spark: latSpark },
   ]
 
