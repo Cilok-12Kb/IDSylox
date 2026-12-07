@@ -18,6 +18,10 @@ export interface PixelMap {
   blockSize: number
   importantZonePixels: number
   counts: { important: number; regular: number; padding: number }
+  /** Model feature order (backend `feature_order`); `features` below is sorted by importance rank. */
+  featureOrder: string[]
+  /** SHA-256 of featureOrder.join("\n"); must equal GET /api/model/feature-order `hash`. */
+  featureOrderHash: string
   features: PixelMapFeature[]
   padding: PixelCoord[]
 }
@@ -58,4 +62,19 @@ export function tierLabel(tier: PixelTier, map: PixelMap = pixelMap): string {
   return tier === 'important'
     ? `Important ${map.blockSize}×${map.blockSize}`
     : 'Regular 1×1'
+}
+
+/**
+ * Backend feature vectors follow the MODEL order; `pixelMap.features` follows importance rank. Map by NAME,
+ * and only after the order hash matches. On mismatch nothing is mapped (`ok: false`, all zeros).
+ */
+export function featureVectorToValues(
+  vector: ArrayLike<number>,
+  hash: string,
+  map: PixelMap = pixelMap,
+): { values: number[]; ok: boolean } {
+  const ok = hash === map.featureOrderHash && vector.length === map.featureOrder.length
+  if (!ok) return { values: map.features.map(() => 0), ok }
+  const at = new Map(map.featureOrder.map((name, i) => [name, i]))
+  return { values: map.features.map((f) => vector[at.get(f.name) ?? -1] ?? 0), ok }
 }

@@ -55,7 +55,8 @@ def _representation(ic: dict[str, Any]) -> dict[str, Any]:
 
 
 @lru_cache
-def build_model_info() -> dict[str, Any]:
+def _static_model_info() -> dict[str, Any]:
+    """Bagian statis dari artefak (tanpa latensi, yang berasal dari benchmark startup)."""
     mc, ic, mf = art.model_config(), art.image_config(), art.manifest()
     names = list(mc["class_names"])
     tm = mc["test_metrics"]
@@ -80,7 +81,7 @@ def build_model_info() -> dict[str, Any]:
         "fileName": model_file,
         "fileSizeMb": round(size / 1_000_000, 2),
         "trainedAt": mf["generated_at"],
-        "latency": {"valueMs": mc["inference_benchmark_training_device"]["batch_1_ms"], "device": "training-gpu"},
+        "latency": {"valueMs": mc["inference_benchmark_training_device"]["batch_1_ms"], "device": "training-gpu"},  # diganti di build_model_info()
         "dataset": {
             "name": "NF-UNSW-NB15-v3", "samples": ds["rowsAfterDedup"], "train": ds["train"],
             "validation": ds["validation"], "test": ds["test"], "features": art.preprocessing_n_features(),
@@ -104,3 +105,15 @@ def build_model_info() -> dict[str, Any]:
             "representation": _representation(ic),
         },
     }
+
+
+def build_model_info() -> dict[str, Any]:
+    """ModelInfo lengkap. Latensi = benchmark CPU backend saat startup (batch 1 & 64), bukan angka training."""
+    from app.ml.runtime import runtime  # impor lokal: runtime memuat TensorFlow
+
+    info = {**_static_model_info()}
+    measured = runtime.latency()
+    if measured is not None:
+        info["latency"] = measured
+    return info
+

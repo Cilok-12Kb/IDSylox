@@ -1,10 +1,11 @@
-import { ChartBar, History, Image as ImageIcon, ListOrdered, Sparkles, Table2 } from 'lucide-react'
+import { ChartBar, FlaskConical, History, Image as ImageIcon, ListOrdered, Sparkles, Table2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AssistantPanel } from '../components/AssistantPanel'
 import { ImportanceChart, ProbabilityChart } from '../components/detailCharts'
 import { BackLink, FeatureTable, SourceTimeline } from '../components/DetailParts'
 import { FlowImageViewer } from '../components/FlowImageViewer'
+import { GroundTruthLine, HashMismatchWarning, HeuristicContributions, PipelineWarnings } from '../components/ReplayParts'
 import { AlertStatusSelect } from '../components/Badges'
 import { Card, ClassDot, ErrorState, LiquidFill, PageHeader, SeverityBadge, Skeleton } from '../components/ui'
 import { getAlertDetail, updateAlertStatus } from '../services'
@@ -94,6 +95,7 @@ export function AlertDetailPage() {
             <span>Confidence {(alert.confidence * 100).toFixed(1)}%</span>
             <span>{new Date(alert.timestamp).toISOString().replace('T', ' ').slice(0, 19)} UTC</span>
           </p>
+          <GroundTruthLine detail={d} />
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <LiquidFill value={alert.confidence * 100} label="Prediction confidence" size={72}>
@@ -107,8 +109,11 @@ export function AlertDetailPage() {
         </div>
       </header>
 
+      <PipelineWarnings warnings={d.warnings} />
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Adaptive-Resolution Flow-as-Image" icon={ImageIcon}><FlowImageViewer detail={d} selectedFeature={selectedFeature} /></Card>
+        <Card title="Adaptive-Resolution Flow-as-Image" icon={ImageIcon}>
+          {d.featureOrderMismatch ? <HashMismatchWarning /> : <FlowImageViewer detail={d} selectedFeature={selectedFeature} />}
+        </Card>
         <Card title="NetFlow features" icon={Table2}><FeatureTable features={d.features} /></Card>
       </div>
 
@@ -116,6 +121,10 @@ export function AlertDetailPage() {
         <Card title="Class probabilities" icon={ChartBar}><ProbabilityChart prediction={d.prediction} classNames={d.classNames} /></Card>
         <Card title="Feature importance (top 10)" icon={ListOrdered}><ImportanceChart selected={selectedFeature} onSelect={setSelectedFeature} /></Card>
       </div>
+
+      {d.explanation && (
+        <Card title="Feature highlights (heuristic)" icon={FlaskConical}><HeuristicContributions detail={d} /></Card>
+      )}
 
       <Card title={`Other flows from ${flow.srcIp}`} icon={History}>
         <SourceTimeline srcIp={flow.srcIp} flows={d.related} currentId={flow.id} />

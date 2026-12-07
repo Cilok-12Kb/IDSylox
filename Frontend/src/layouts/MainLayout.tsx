@@ -8,6 +8,8 @@ import { Logo } from '../components/Logo'
 import { Toasts } from '../components/Toasts'
 import { Topbar } from '../components/Topbar'
 import { Backdrop, useRipple } from '../components/ui'
+import { useAsync } from '../hooks/useAsync'
+import { getHealth } from '../services'
 import { DUR, EASE, pageVariants } from '../theme/motion'
 import { useApplyPreferences, useMotionAllowed } from '../theme/usePreferences'
 import { NAV_ITEMS, type NavItem } from './nav'
@@ -53,6 +55,8 @@ function SideLink({ to, label, icon: Icon }: { to: string; label: string; icon: 
 
 /** Desktop: full sidebar. Tablet (md): icon rail. Phone: hidden (bottom tabs instead). */
 function Sidebar() {
+  const { data: health } = useAsync(getHealth)
+  const sourceNote = health?.liveSource === 'replay' ? 'replay data' : 'mock data'
   return (
     <aside className="glass-2 hidden w-16 shrink-0 flex-col !rounded-none !border-y-0 !border-l-0 md:flex xl:w-60">
       <div className="flex h-16 items-center justify-center border-b border-line xl:justify-start xl:px-4">
@@ -62,7 +66,7 @@ function Sidebar() {
       <nav className="flex-1 space-y-1 overflow-y-auto p-2 xl:p-3" aria-label="Main">
         {NAV_ITEMS.map((item) => <SideLink key={item.to} {...item} />)}
       </nav>
-      <p className="num hidden border-t border-line p-4 text-xs text-muted xl:block">v0.1 · mock data</p>
+      <p className="num hidden border-t border-line p-4 text-xs text-muted xl:block">v0.2 · {sourceNote}</p>
     </aside>
   )
 }

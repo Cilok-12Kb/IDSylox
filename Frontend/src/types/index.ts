@@ -40,6 +40,9 @@ export interface Flow {
   label: AttackClass // ground-truth label (dataset)
   predictedClass: AttackClass
   confidence: number // 0..1
+  /** Replay only: the dataset label, shown for honesty. NEVER used as the prediction. */
+  groundTruth?: AttackClass
+  source?: 'replay'
 }
 
 export interface Prediction {
@@ -85,6 +88,35 @@ export interface AlertDetail {
   featureValues: number[]
   /** Class order of `prediction.probabilities`, as reported by the backend. */
   classNames: AttackClass[]
+  /** Replay only: dataset label of the flow ("Ground truth (replay)"). */
+  groundTruth?: AttackClass
+  /** Pipeline warnings (e.g. `unknown_category:PROTOCOL=250`, `fallback_median:IN_BYTES`). */
+  warnings?: string[]
+  source?: 'replay'
+  /** Heuristic summary (NOT a model explanation). */
+  explanation?: HeuristicExplanation
+  /** True when the backend's feature-order hash differs from pixelMap.json: the image is not drawn. */
+  featureOrderMismatch?: boolean
+}
+
+export interface HeuristicExplanation {
+  label: 'heuristic'
+  topContributions: { feature: string; value: number; score: number }[]
+  activeCategorical: string[]
+}
+
+export interface HealthInfo {
+  status: 'ok'
+  model: 'loading' | 'ready' | 'error'
+  liveSource: 'mock' | 'replay'
+  liveSourceInfo: {
+    file: string
+    rows: number
+    skipped: number
+    fallback: boolean
+    label: string
+    classDistribution: Record<string, number>
+  } | null
 }
 
 export interface Incident {
@@ -334,7 +366,7 @@ export interface ModelInfo {
   fileSizeMb: number
   trainedAt: string
   /** 'training-gpu' = benchmark from training, NOT this server's CPU. */
-  latency: { valueMs: number; device: 'training-gpu' | 'backend-cpu' }
+  latency: { valueMs: number; batch64Ms?: number; device: 'training-gpu' | 'backend-cpu' }
   dataset: { name: string; samples: number; train: number; validation: number; test: number; features: number }
   architecture: { input: string; layers: ModelLayer[]; totalParams: number }
   metrics: ClassMetrics[]

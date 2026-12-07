@@ -12,9 +12,12 @@ from app.mocks import views
 from app.mocks.detail import build_alert_detail
 from app.mocks.store import secs
 from app.ml import artifacts as art
+from app.ml.runtime import runtime
 from app.routers.common import SEV_RANK, Json, Page, Size, Store, paginate
 from app.schemas.api import AlertPatch
 from app.services.model_info import build_model_info
+from app.services.replay_detail import build_replay_alert_detail
+from app.services.replay_store import ReplayStore
 
 router = APIRouter(tags=["data"])
 
@@ -81,7 +84,11 @@ def alerts(
 @router.get("/alerts/{alert_id}")
 def alert_detail(alert_id: str, _: CurrentUser, s: Store) -> Json:
     with s.lock:
-        d = build_alert_detail(s, alert_id, art.feature_ranking_names())
+        if isinstance(s, ReplayStore):
+            assert runtime.pipeline is not None
+            d = build_replay_alert_detail(s, alert_id, runtime.pipeline)
+        else:
+            d = build_alert_detail(s, alert_id, art.feature_ranking_names())
     if d is None:
         raise HTTPException(status_code=404, detail=f"Alert {alert_id} not found")
     return d

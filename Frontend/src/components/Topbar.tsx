@@ -5,6 +5,7 @@ import { useAuth } from '../auth/context'
 import { SEVERITY_TEXT } from '../constants'
 import { useAsync } from '../hooks/useAsync'
 import { getNotifications, getSensorStatus, useLiveStatus } from '../services'
+import { DataSourceBadge } from './DataSourceBadge'
 import { Logo } from './Logo'
 import { GooLive } from './ui'
 
@@ -15,7 +16,7 @@ function Clock() {
     return () => clearInterval(t)
   }, [])
   return (
-    <time className="num hidden text-fg-2 sm:block" dateTime={now.toISOString()}>
+    <time className="num hidden whitespace-nowrap text-fg-2 lg:block" dateTime={now.toISOString()}>
       {now.toISOString().slice(0, 19).replace('T', ' ')} UTC
     </time>
   )
@@ -154,6 +155,7 @@ export function Topbar({ onOpenPalette }: { onOpenPalette: () => void }) {
         {sensor && <span className="num text-muted">{sensor.name}</span>}
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
+        <DataSourceBadge />
         <ConnectionBadge />
         <span
           className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium lg:hidden ${live ? 'bg-ok-bg text-ok-fg' : 'bg-flagged-bg text-flagged-fg'}`}

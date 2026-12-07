@@ -53,7 +53,7 @@ export function ModelPage() {
         <Fact k="Trained" v={new Date(m.trainedAt).toISOString().slice(0, 10)} />
         <Fact k="Model file" v={`${m.fileName} · ${m.fileSizeMb.toFixed(1)} MB`} />
         <Fact k="Framework" v={m.framework} />
-        <Fact k="Inference latency (batch 1)" v={`${m.latency.valueMs} ms · ${m.latency.device === 'training-gpu' ? 'training GPU' : 'backend CPU'}`} />
+        <Fact k="Inference latency" v={m.latency.device === 'backend-cpu' ? `${m.latency.valueMs} ms (batch 1) / ${m.latency.batch64Ms ?? '—'} ms (batch 64) · backend CPU` : `${m.latency.valueMs} ms (batch 1) · training GPU`} />
         <Fact k="Samples (after dedup)" v={int(m.dataset.samples)} />
         <Fact k="Split (train / val / test)" v={`${int(m.dataset.train)} / ${int(m.dataset.validation)} / ${int(m.dataset.test)}`} />
         <Fact k="Parameters" v={int(m.architecture.totalParams)} />

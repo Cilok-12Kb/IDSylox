@@ -1,43 +1,100 @@
 """Entry point FastAPI IDSylox."""
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import get_settings
+from app.core.body_limit import BodyLimitMiddleware
+from app.core.config import Settings, get_settings
 from app.core.deps import check_origin
 from app.core.logging import setup_logging
 from app.db.session import init_db
 from app.ml import artifacts as art
+from app.ml.runtime import runtime
 from app.mocks.store import MockStore
-from app.routers import auth, data, incidents, misc, ws
+from app.routers import auth, data, incidents, misc, predict, ws
+from app.services.live import LiveHub, ReplayFeeder
 from app.services.model_info import validate_dataset_info
+from app.services.replay_source import load_replay, resolve_replay_path
+from app.services.replay_store import SOURCE_LABEL, ReplayStore
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+MAX_PREDICT_BODY = 2 * 1024 * 1024  # 2 MB
 logger = logging.getLogger("idsylox")
+
+
+async def _start_replay(app: FastAPI, settings: Settings) -> None:
+    """Muat CSV replay, prefill store, jalankan feeder sebagai background task."""
+    a = art.pipeline_artifacts()
+    path, fallback = resolve_replay_path(settings, a)
+    info = await asyncio.to_thread(load_replay, path, a, settings.replay_seed, fallback)
+    assert runtime.pipeline is not None
+    store = ReplayStore(a, info, settings.replay_seed)
+    feeder = ReplayFeeder(store, info, runtime.pipeline, app.state.hub, settings.replay_interval_sec)
+    await feeder.prefill()
+    app.state.store = store
+    app.state.live_info = {
+        "file": path.name, "rows": len(info.rows), "skipped": info.skipped, "fallback": fallback,
+        "classDistribution": info.class_distribution, "label": SOURCE_LABEL, "seed": settings.replay_seed,
+    }
+    app.state.feeder_task = asyncio.create_task(feeder.run(), name="replay-feeder")
+    logger.info("replay siap: file=%s baris=%d dilewati=%d distribusi=%s",
+                path.name, len(info.rows), info.skipped, info.class_distribution)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()  # gagal start bila SECRET_KEY kosong di prod
     init_db()
+    app.state.hub = LiveHub()
     app.state.store = MockStore(art.class_names())
+    app.state.live_info = None
+    app.state.feeder_task = None
     try:
         validate_dataset_info()
     except (art.ArtifactError, KeyError, OSError) as exc:
         logger.warning("artefak model tidak dapat divalidasi: %s", exc)
-    logger.info("startup env=%s cors=%s", settings.app_env, ",".join(settings.origins))
-    yield
+    # Model + warm-up + benchmark SEKALI. Gagal -> app tidak start (ArtifactError dengan pesan jelas).
+    try:
+        await asyncio.to_thread(runtime.start)
+        if settings.live_source == "replay":
+            await _start_replay(app, settings)
+    except art.ArtifactError as exc:
+        logger.error("STARTUP GAGAL: %s", exc)
+        raise
+    logger.info("startup env=%s live_source=%s cors=%s", settings.app_env, settings.live_source,
+                ",".join(settings.origins))
+    try:
+        yield
+    finally:
+        task: asyncio.Task[None] | None = app.state.feeder_task
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
+
+def health_payload(app: FastAPI, settings: Settings) -> dict[str, Any]:
+    info = getattr(app.state, "live_info", None)
+    return {
+        "status": "ok", "env": settings.app_env, "version": VERSION, "model": runtime.status,
+        "liveSource": settings.live_source,
+        "liveSourceInfo": info if settings.live_source == "replay" else None,
+    }
 
 
 def create_app() -> FastAPI:
     setup_logging()
     settings = get_settings()
     app = FastAPI(title="IDSylox API", version=VERSION, lifespan=lifespan)
+    app.add_middleware(BodyLimitMiddleware, limit_bytes=MAX_PREDICT_BODY, path_prefixes=("/api/predict",))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,  # tepat, bukan "*"
@@ -48,10 +105,10 @@ def create_app() -> FastAPI:
     api = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
 
     @api.get("/health", tags=["health"])
-    def health() -> dict[str, str]:
-        return {"status": "ok", "env": settings.app_env, "version": VERSION}
+    def health() -> dict[str, Any]:
+        return health_payload(app, settings)
 
-    for r in (auth.router, data.router, incidents.router, misc.router):
+    for r in (auth.router, data.router, incidents.router, misc.router, predict.router):
         api.include_router(r)
     app.include_router(api)
     # WebSocket tidak ikut dependency HTTP; memeriksa cookie sendiri.

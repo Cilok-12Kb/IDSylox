@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "benign_class": "Benign",
+  "description": "Aturan severity alert (docs/PIPELINE.md §7). Dievaluasi berurutan; aturan pertama yang cocok dipakai. critical dicadangkan untuk prediksi sangat yakin (confidence >= 0.8) agar tidak terjadi alert fatigue; macro-F1 model 64% dan kelas langka sering tertukar.",
+  "rules": [
+    {"severity": "low", "classes": "*", "max_confidence_exclusive": 0.5},
+    {"severity": "critical", "classes": ["Backdoor", "Shellcode", "Worms", "Exploits"], "min_confidence": 0.8},
+    {"severity": "high", "classes": ["Backdoor", "Shellcode", "Worms"]},
+    {"severity": "high", "classes": ["DoS", "Exploits", "Generic"]},
+    {"severity": "medium", "classes": ["Reconnaissance", "Fuzzers"]},
+    {"severity": "low", "classes": ["Analysis"]}
+  ]
+}

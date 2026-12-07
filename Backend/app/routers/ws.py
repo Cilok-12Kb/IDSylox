@@ -1,4 +1,4 @@
-"""WebSocket /api/ws/live: flow/alert mock baru tiap 3-5 detik."""
+"""WebSocket /api/ws/live: replay (flow dataset lewat pipeline ASLI) atau mock (B1)."""
 from __future__ import annotations
 
 import asyncio
@@ -35,15 +35,33 @@ async def live(ws: WebSocket) -> None:
     if user is None or (origin is not None and not origin_allowed(origin, settings)):
         await ws.close(code=4401)
         return
-    store = ws.app.state.store
-    mi = build_model_info()
-    logger.info("ws connected user=%s", user.id)
+    logger.info("ws connected user=%s source=%s", user.id, settings.live_source)
     try:
-        while True:
-            await asyncio.sleep(_delay())
-            flow, alert = store.emit_live()
-            with store.lock:
-                data = views.dashboard(store, mi)
-            await ws.send_json({"flow": flow, "alert": alert, "data": data})
+        if settings.live_source == "replay":
+            await _stream_replay(ws)
+        else:
+            await _stream_mock(ws)
     except (WebSocketDisconnect, RuntimeError):
         logger.info("ws disconnected user=%s", user.id)
+
+
+async def _stream_replay(ws: WebSocket) -> None:
+    """Teruskan event dari ReplayFeeder (satu flow per REPLAY_INTERVAL_SEC)."""
+    hub = ws.app.state.hub
+    q = hub.subscribe()
+    try:
+        while True:
+            await ws.send_json(await q.get())
+    finally:
+        hub.unsubscribe(q)
+
+
+async def _stream_mock(ws: WebSocket) -> None:
+    store = ws.app.state.store
+    mi = build_model_info()
+    while True:
+        await asyncio.sleep(_delay())
+        flow, alert = store.emit_live()
+        with store.lock:
+            data = views.dashboard(store, mi)
+        await ws.send_json({"flow": flow, "alert": alert, "data": data})

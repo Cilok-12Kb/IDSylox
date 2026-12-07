@@ -1,5 +1,6 @@
 import type { Alert, AlertDetail, AlertQuery, AlertStatus, Page } from '../types'
 import { SEVERITY_RANK } from '../constants'
+import { featureVectorToValues } from '../constants/pixelMap'
 import { alerts } from '../mocks/alerts'
 import { buildAlertDetail } from '../mocks/alertDetail'
 import { paginate, simulate } from './api'
@@ -44,6 +45,20 @@ function mockAlerts(q: AlertQuery): Page<Alert> {
 export const getAlerts = (q: AlertQuery = {}): Promise<Page<Alert>> =>
   USE_MOCK ? simulate(() => mockAlerts(q)) : request<Page<Alert>>('/alerts', { query: q })
 
+/** Backend sends either `featureVector` (MODEL order + hash; replay) or `featureValues` (pixelMap order; mock). */
+type AlertDetailResponse = Omit<AlertDetail, 'featureValues'> & {
+  featureValues?: number[]
+  featureVector?: number[]
+  featureOrderHash?: string
+}
+
+export function toAlertDetail(r: AlertDetailResponse): AlertDetail {
+  const { featureVector, featureOrderHash, featureValues, ...rest } = r
+  if (!featureVector) return { ...rest, featureValues: featureValues ?? [] }
+  const mapped = featureVectorToValues(featureVector, featureOrderHash ?? '')
+  return { ...rest, featureValues: mapped.values, featureOrderMismatch: !mapped.ok }
+}
+
 /** GET /alerts/:id */
 export const getAlertDetail = (id: string): Promise<AlertDetail> =>
   USE_MOCK
@@ -52,7 +67,7 @@ export const getAlertDetail = (id: string): Promise<AlertDetail> =>
         if (!d) throw new Error(`Alert ${id} not found`)
         return d
       })
-    : request<AlertDetail>(`/alerts/${encodeURIComponent(id)}`)
+    : request<AlertDetailResponse>(`/alerts/${encodeURIComponent(id)}`).then(toAlertDetail)
 
 /** PATCH /alerts/:id */
 export const updateAlertStatus = (id: string, status: AlertStatus): Promise<Alert> =>

@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Semua path relatif terhadap folder Backend (atau diambil dari env).
@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     secret_key: str = ""
     cors_origins: str = "http://localhost:5173"
     gemini_api_key: str = ""
+    # Sumber data live: replay = flow dataset lewat pipeline ASLI; mock = data B1.
+    live_source: Literal["mock", "replay"] = "replay"
+    # Kosong = otomatis: data/replay/replay_test_sample.csv bila ada, kalau tidak models/golden_test_raw.csv.
+    replay_csv: str = ""
+    replay_interval_sec: float = Field(default=3.0, gt=0)
+    replay_seed: int = 42
 
     @model_validator(mode="after")
     def _check_secret(self) -> "Settings":

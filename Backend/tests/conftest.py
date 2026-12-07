@@ -13,6 +13,7 @@ os.environ.update({
     "DATABASE_URL": f"sqlite:///{(_TMP / 'test.db').as_posix()}",
     "CORS_ORIGINS": "http://localhost:5173",
     "GEMINI_API_KEY": "",
+    "LIVE_SOURCE": "mock",  # test replay membuat ReplayStore sendiri
 })
 
 import pytest  # noqa: E402

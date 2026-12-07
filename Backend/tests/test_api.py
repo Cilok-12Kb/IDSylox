@@ -70,7 +70,7 @@ def test_model_page_uses_real_artifacts(analyst: TestClient) -> None:
     assert all("accuracy" not in x and "prAuc" in x for x in m["metrics"])
     assert sum(map(sum, m["confusion"])) == mc["test_metrics"]["n_test"]
     assert m["dataset"]["test"] == mc["test_metrics"]["n_test"] and m["dataset"]["samples"] == 2139427
-    assert m["latency"]["device"] == "training-gpu" and len(m["version"]) == 8
+    assert m["latency"]["device"] == "backend-cpu" and m["latency"]["valueMs"] > 0 and len(m["version"]) == 8
     rep = m["extra"]["representation"]
     assert (rep["imgRows"], rep["nImportantFeatures"], rep["nRegularFeatures"], rep["nPaddingPixels"]) == (
         ic["img_rows"], ic["n_important_features"], ic["n_regular_features"], ic["n_padding_pixels"])

@@ -1,5 +1,6 @@
 // Builds src/mocks/data/pixelMap.json from the real training artifacts.
 // Usage: npm run build:pixelmap
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -73,12 +74,22 @@ if (important !== config.n_important_features) fail(`important ${important} != c
 if (regular !== config.n_regular_features) fail(`regular ${regular} != config ${config.n_regular_features}`)
 if (padding.length !== config.n_padding_pixels) fail(`padding ${padding.length} != config ${config.n_padding_pixels}`)
 
+// Model feature order (image_config.feature_order) + the SAME hash the backend serves at
+// GET /api/model/feature-order: SHA-256 of "\n".join(feature_order), UTF-8.
+const featureOrder = config.feature_order
+if (featureOrder.length !== config.n_features) fail(`feature_order has ${featureOrder.length} names, expected ${config.n_features}`)
+const mapped = new Set(features.map((f) => f.name))
+if (mapped.size !== featureOrder.length || featureOrder.some((n) => !mapped.has(n))) fail('feature_order != features in pixel assignment')
+const featureOrderHash = createHash('sha256').update(featureOrder.join('\n'), 'utf8').digest('hex')
+
 const out = {
   imgRows: config.img_rows,
   imgCols: config.img_cols,
   blockSize: config.block_size,
   importantZonePixels: config.important_zone_pixels,
   counts,
+  featureOrder,
+  featureOrderHash,
   features,
   padding,
 }

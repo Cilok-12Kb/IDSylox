@@ -1,5 +1,6 @@
 import type {
   AppSettings,
+  HealthInfo,
   Incident,
   IncidentDetail,
   ModelInfo,
@@ -13,6 +14,12 @@ import { buildTopology } from '../mocks/network'
 import { interfaceOptions, settingsStore } from '../mocks/settings'
 import { simulate } from './api'
 import { USE_MOCK, request } from './http'
+
+/** GET /health: model state and data source (replay | mock). */
+export const getHealth = (): Promise<HealthInfo> =>
+  USE_MOCK
+    ? Promise.resolve({ status: 'ok', model: 'ready', liveSource: 'mock', liveSourceInfo: null })
+    : request<HealthInfo>('/health')
 
 /** GET /network/topology */
 export const getTopology = (): Promise<NetworkTopology> =>

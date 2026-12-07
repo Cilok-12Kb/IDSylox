@@ -14,6 +14,7 @@ from app.mocks.lab import INTERFACE_OPTIONS
 from app.routers.common import Json, Store
 from app.schemas.api import AssistantRequest, SettingsUpdate
 from app.services.model_info import build_model_info
+from app.services.replay_store import ReplayStore
 
 router = APIRouter()
 
@@ -30,7 +31,9 @@ def topology(_: CurrentUser, s: Store) -> Json:
 
 
 @router.get("/sensor/status", tags=["data"])
-def sensor(_: CurrentUser) -> Json:
+def sensor(_: CurrentUser, s: Store) -> Json:
+    if isinstance(s, ReplayStore):
+        return {**infra.sensor(), "name": "replay", "source": "replay"}
     return infra.sensor()
 
 
