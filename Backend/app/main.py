@@ -16,10 +16,11 @@ from app.core.config import Settings, get_settings
 from app.core.deps import check_origin
 from app.core.logging import setup_logging
 from app.db.session import init_db
+from app.llm.ollama_client import OllamaProvider
 from app.ml import artifacts as art
 from app.ml.runtime import runtime
 from app.mocks.store import MockStore
-from app.routers import auth, data, incidents, misc, predict, ws
+from app.routers import assistant, auth, data, incidents, misc, predict, reports, ws
 from app.services.live import LiveHub, ReplayFeeder
 from app.services.model_info import validate_dataset_info
 from app.services.replay_source import load_replay, resolve_replay_path
@@ -49,6 +50,15 @@ async def _start_replay(app: FastAPI, settings: Settings) -> None:
                 path.name, len(info.rows), info.skipped, info.class_distribution)
 
 
+def _start_llm_warmup(app: FastAPI, settings: Settings) -> asyncio.Task[None] | None:
+    """Warm-up Ollama di background (num_predict=1). Gagal hanya dicatat; app tetap jalan."""
+    if settings.llm_provider != "ollama" or not settings.llm_configured:
+        return None
+    provider = OllamaProvider(settings)
+    app.state.llm_client = (settings.llm_fingerprint, provider)
+    return asyncio.create_task(provider.warm_up(), name="ollama-warmup")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()  # gagal start bila SECRET_KEY kosong di prod
@@ -69,11 +79,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except art.ArtifactError as exc:
         logger.error("STARTUP GAGAL: %s", exc)
         raise
-    logger.info("startup env=%s live_source=%s cors=%s", settings.app_env, settings.live_source,
-                ",".join(settings.origins))
+    logger.info("startup env=%s live_source=%s cors=%s llm=%s", settings.app_env, settings.live_source,
+                ",".join(settings.origins), settings.llm_provider)
+    warm_task = _start_llm_warmup(app, settings)
     try:
         yield
     finally:
+        if warm_task is not None:
+            warm_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await warm_task
+        cached = getattr(app.state, "llm_client", None)
+        if cached is not None and hasattr(cached[1], "aclose"):
+            await cached[1].aclose()
         task: asyncio.Task[None] | None = app.state.feeder_task
         if task is not None:
             task.cancel()
@@ -108,7 +126,7 @@ def create_app() -> FastAPI:
     def health() -> dict[str, Any]:
         return health_payload(app, settings)
 
-    for r in (auth.router, data.router, incidents.router, misc.router, predict.router):
+    for r in (auth.router, data.router, incidents.router, misc.router, assistant.router, reports.router, predict.router):
         api.include_router(r)
     app.include_router(api)
     # WebSocket tidak ikut dependency HTTP; memeriksa cookie sendiri.

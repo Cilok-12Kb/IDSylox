@@ -13,6 +13,11 @@ os.environ.update({
     "DATABASE_URL": f"sqlite:///{(_TMP / 'test.db').as_posix()}",
     "CORS_ORIGINS": "http://localhost:5173",
     "GEMINI_API_KEY": "",
+    "GEMINI_MODEL": "",
+    "REPORTS_DIR": str(_TMP / "reports"),  # PDF test TIDAK menulis ke Backend/data/reports
+    "LLM_PROVIDER": "none",
+    "GEMINI_RATE_LIMIT_PER_MIN": "50",  # test tidak boleh bergantung pada nilai di Backend/.env
+    "OLLAMA_MODEL": "",
     "LIVE_SOURCE": "mock",  # test replay membuat ReplayStore sendiri
 })
 
@@ -41,7 +46,19 @@ def _users() -> None:
 
 @pytest.fixture(autouse=True)
 def _reset_limiter() -> None:
+    from app.llm.history import histories
+    from app.llm.providers import limiter as assistant_limiter
+    from app.llm.state import answers, last_error
+
     limiter.reset()
+    assistant_limiter.reset()
+    histories.clear()
+    answers.clear()
+    last_error.clear()
+    from app.core.config import get_settings
+    from app.reports.store import get_report_store
+
+    get_report_store(str(get_settings().reports_path)).clear()
 
 
 @pytest.fixture
@@ -65,3 +82,18 @@ def analyst(anon: TestClient) -> TestClient:
 def admin() -> Iterator[TestClient]:
     with TestClient(app) as c:
         yield _login(c, ADMIN)
+
+
+@pytest.fixture
+def ai_on(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Asisten AKTIF (key & model palsu). Provider diganti FakeLLMProvider lewat `app.state.llm_provider`."""
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key-DO-NOT-LEAK-123")
+    monkeypatch.setenv("GEMINI_MODEL", "fake-model")
+    get_settings.cache_clear()
+    yield
+    app.state.llm_provider = None
+    get_settings.cache_clear()
+

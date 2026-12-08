@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
+import { repairPartial } from '../utils/markdownRepair'
 
 /**
  * Tiny, safe markdown renderer (no HTML injection; everything becomes React nodes).
@@ -89,7 +90,7 @@ function parse(src: string): Block[] {
 export function Markdown({ source }: { source: string }) {
   return (
     <div className="space-y-2 leading-relaxed">
-      {parse(source).map((b, i) => {
+      {parse(repairPartial(source)).map((b, i) => {
         switch (b.t) {
           case 'h':
             return b.level === 1

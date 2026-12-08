@@ -9,10 +9,9 @@ from app.core.config import Settings, get_settings
 from app.core.deps import AdminUser, CurrentUser
 from app.ml.artifacts import ArtifactError
 from app.mocks import infra, views
-from app.mocks.assistant import build_reply
 from app.mocks.lab import INTERFACE_OPTIONS
 from app.routers.common import Json, Store
-from app.schemas.api import AssistantRequest, SettingsUpdate
+from app.schemas.api import SettingsUpdate
 from app.services.model_info import build_model_info
 from app.services.replay_store import ReplayStore
 
@@ -91,17 +90,6 @@ def put_app_settings(
         data = body.model_dump(exclude_none=True, exclude={"geminiApiKey"})  # key hanya dari env di B1
         s.settings.update(data)
         return _settings_out(s, cfg)
-
-
-@router.post("/assistant/chat", tags=["assistant"])
-def chat(body: AssistantRequest, _: CurrentUser, s: Store) -> Json:
-    alert = None
-    with s.lock:
-        if body.alertId:
-            alert = next((a for a in s.alerts if a["id"] == body.alertId), None)
-            if alert is None:
-                raise HTTPException(status_code=404, detail=f"Alert {body.alertId} not found")
-        return build_reply(alert, body.message)
 
 
 @router.get("/model", tags=["model"])

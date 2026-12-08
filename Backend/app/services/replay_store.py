@@ -5,6 +5,7 @@ traffic, hosts, settings, lock). Tidak ada data mock di sini.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import random
 import threading
@@ -47,6 +48,22 @@ def num(value: str, is_int: bool) -> float | int | str:
         return text or "nan"
     f = float(text)
     return int(f) if is_int else f
+
+
+REPLAY_POOL_START = 110
+REPLAY_POOL_SIZE = 10  # 192.168.56.110-119
+
+
+def display_ips(raw: dict[str, str]) -> tuple[str, str]:
+    """IP lab TAMPILAN (bukan dari CSV). Deterministik dari test_row_index (atau isi fitur mentah).
+
+    Sengaja TIDAK menerima label/prediksi: ground truth tidak boleh bocor lewat IP ke UI maupun LLM.
+    Sumber: pool klien simulasi 192.168.56.110-119 (menurut hash baris), tujuan selalu Ubuntu Server.
+    Host IDSylox (.1) dan Kali (.101) tidak dipakai sebagai sumber replay.
+    """
+    key = raw.get("test_row_index") or "|".join(f"{k}={raw[k]}" for k in sorted(raw) if k != "Attack_Label")
+    digest = hashlib.sha256(f"idsylox-display-ip:{key}".encode()).digest()
+    return f"192.168.56.{REPLAY_POOL_START + digest[0] % REPLAY_POOL_SIZE}", LAB["ubuntu"]
 
 
 class ReplayStore(MockStore):
@@ -98,11 +115,9 @@ class ReplayStore(MockStore):
         b["bytesPerSec"] = round(self._bytes / 60)
         b["alerts"] += int(alert)
 
-    def _ips(self, ground_truth: str) -> tuple[str, str]:
-        """IP lab TAMPILAN (bukan dari CSV): serangan Kali -> Ubuntu, Benign dari host lain."""
-        if ground_truth != "Benign":
-            return LAB["kali"], LAB["ubuntu"]
-        return self.rng.choice([LAB["windows"], LAB["workstation"]]), LAB["ubuntu"]
+    @staticmethod
+    def _ips(raw: dict[str, str]) -> tuple[str, str]:
+        return display_ips(raw)
 
     def ingest(self, raw: dict[str, str], ground_truth: str, pred: FlowPrediction,
                ts: datetime | None = None) -> tuple[Json, Json | None]:
@@ -113,7 +128,7 @@ class ReplayStore(MockStore):
             v = num(raw[col], True)
             return int(v) if isinstance(v, (int, float)) else 0
 
-        src, dst = self._ips(ground_truth)
+        src, dst = self._ips(raw)
         with self.lock:
             self._flow_seq += 1
             fid = f"flow-{self._flow_seq:05d}"

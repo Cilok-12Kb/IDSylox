@@ -1,40 +1,17 @@
-import { FilePlus2, Send, Sparkles } from 'lucide-react'
+import { FilePlus2, Send, Sparkles, Square } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AssistantBubble } from './AssistantBubble'
+import { IncidentMarker } from './IncidentMarker'
 import { QUICK_ACTIONS } from './chatActions'
-import { useStreamedText } from '../hooks/useStreamedText'
-import { askAssistant, createIncidentReport } from '../services'
-import type { ChatMessage, Incident } from '../types'
-import { Markdown } from './Markdown'
-import { DUR, EASE } from '../theme/motion'
-import { useMotionAllowed } from '../theme/usePreferences'
-
-
-/** New chat message: fade up (transform + opacity). */
-function useFadeUp() {
-  const allowed = useMotionAllowed()
-  return allowed
-    ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: DUR.base, ease: EASE } }
-    : {}
-}
-
-interface Msg extends ChatMessage {
-  stream?: boolean
-  reportable?: boolean
-}
-
-function AssistantBubble({ m, onTick }: { m: Msg; onTick: () => void }) {
-  const { visible, done } = useStreamedText(m.content, Boolean(m.stream))
-  useEffect(() => {
-    onTick()
-  }, [visible, onTick])
-  return (
-    <div className="max-w-[95%] rounded-card border border-line bg-surface px-3 py-2">
-      <Markdown source={visible} />
-      {!done && <span className="caret-blink ml-0.5 inline-block h-4 w-1.5 bg-fg align-middle" aria-hidden />}
-    </div>
-  )
-}
+import { useAssistantStatus } from '../hooks/useAssistantStatus'
+import { useChatStream } from '../hooks/useChatStream'
+import { useFadeUp } from '../hooks/useFadeUp'
+import { createIncidentReport, createReport } from '../services'
+import type { ChatIntent, Incident } from '../types'
+import type { ReportLanguage } from '../types/reports'
+import { emitReportReady } from '../utils/notify'
+import { poweredByLabel } from '../utils/poweredBy'
 
 interface Props {
   alertId?: string
@@ -42,13 +19,19 @@ interface Props {
   onReportSaved?: (incident: Incident) => void
 }
 
-/** Shared by the side panel and the /assistant page. Backend swap lives entirely in services/assistant.ts. */
+/**
+ * Shared by the side panel and the /assistant page. Real SSE streaming via services/assistant.ts.
+ * An incident is created ONLY by the "Create Incident Report" button (never by a chat answer); its state
+ * (AI-generated or template) is read from the incident's own `reportMeta` and shown once in the header.
+ */
 export function ChatView({ alertId, onReportSaved }: Props) {
-  const [messages, setMessages] = useState<Msg[]>([])
+  const { messages, busy, send, regenerate, stop } = useChatStream(alertId)
   const [input, setInput] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [saved, setSaved] = useState<Record<string, Incident>>({})
-  const [savingId, setSavingId] = useState<string | null>(null)
+  const [incident, setIncident] = useState<Incident | null>(null)
+  const [reportLang, setReportLang] = useState<ReportLanguage>('en')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const { status } = useAssistantStatus()
   const fadeUp = useFadeUp()
   const endRef = useRef<HTMLDivElement>(null)
   const scroll = useCallback(() => {
@@ -59,43 +42,43 @@ export function ChatView({ alertId, onReportSaved }: Props) {
     scroll()
   }, [messages, busy, scroll])
 
-  const send = async (text: string) => {
-    const content = text.trim()
-    if (!content || busy) return
+  const submit = (text: string, intent: ChatIntent = 'free') => {
     setInput('')
-    setBusy(true)
-    setMessages((m) => [...m, { id: `u-${Date.now()}`, role: 'user', content, timestamp: new Date().toISOString() }])
+    void send(text, intent)
+  }
+
+  const makeReport = async () => {
+    if (!alertId) return
+    setSaving(true)
+    setSaveError(null)
     try {
-      const r = await askAssistant(alertId, content)
-      setMessages((m) => [...m, { ...r.message, stream: true, reportable: r.reportable }])
+      // 1) make sure the incident exists (idempotent), 2) the server builds the structured report AND its PDF version.
+      const inc = await createIncidentReport(alertId)
+      const item = await createReport(inc.id, reportLang)
+      const merged: Incident = {
+        ...inc, reportMeta: { aiGenerated: item.aiGenerated, model: item.model, fallback: !item.aiGenerated, reason: item.fallbackReason },
+      }
+      setIncident(merged)
+      onReportSaved?.(merged)
+      emitReportReady({ reportId: item.reportId, incidentId: item.incidentId, version: item.version, aiGenerated: item.aiGenerated })
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Unknown error'
-      setMessages((m) => [...m, { id: `e-${Date.now()}`, role: 'assistant', content: `Assistant failed: ${msg}`, timestamp: new Date().toISOString() }])
+      setSaveError(e instanceof Error ? e.message : 'Failed to save the report.')
     } finally {
-      setBusy(false)
+      setSaving(false)
     }
   }
 
-  const saveReport = async (m: Msg) => {
-    if (!alertId) return
-    setSavingId(m.id)
-    try {
-      const inc = await createIncidentReport(alertId, m.content)
-      setSaved((s) => ({ ...s, [m.id]: inc }))
-      onReportSaved?.(inc)
-    } finally {
-      setSavingId(null)
-    }
-  }
+  const canReport = Boolean(alertId) && messages.some((m) => m.reportable && !m.streaming)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {incident && <IncidentMarker incident={incident} />}
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 && (
           <div className="space-y-2 text-muted">
             <Sparkles className="text-fg" size={20} aria-hidden />
             <p>{alertId ? `Ask about alert ${alertId}.` : 'Open an alert and use “Analyze with AI” to give the assistant context.'}</p>
-            <p className="text-xs">Responses are mock data. The assistant only advises; a human approves every action.</p>
+            <p className="text-xs">The assistant only advises; a human approves every action. Model predictions can be wrong.</p>
           </div>
         )}
         {messages.map((m) =>
@@ -103,40 +86,47 @@ export function ChatView({ alertId, onReportSaved }: Props) {
             <motion.div key={m.id} {...fadeUp} className="ml-auto max-w-[85%] rounded-card btn-primary px-3 py-2">{m.content}</motion.div>
           ) : (
             <motion.div key={m.id} {...fadeUp} className="space-y-2">
-              <AssistantBubble m={m} onTick={scroll} />
-              {m.reportable && alertId && (
-                saved[m.id] ? (
-                  <p className="num text-xs text-ok-fg">Saved as {saved[m.id].id} (pending analyst review)</p>
-                ) : (
-                  <button type="button" disabled={savingId === m.id} onClick={() => void saveReport(m)} className="flex min-h-11 items-center gap-2 glass-ctl px-3 disabled:opacity-60">
-                    <FilePlus2 size={16} aria-hidden />{savingId === m.id ? 'Saving…' : 'Create Incident Report'}
-                  </button>
-                )
+              {m.content === '' && m.streaming ? (
+                <div className="flex w-fit items-center gap-1.5 rounded-card border border-line bg-surface px-4 py-3" role="status" aria-label="Assistant is typing">
+                  <span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" />
+                </div>
+              ) : (
+                <AssistantBubble m={m} onRegenerate={regenerate} canRegenerate={!busy} />
               )}
             </motion.div>
           ),
         )}
-        {busy && (
-          <div className="flex w-fit items-center gap-1.5 rounded-card border border-line bg-surface px-4 py-3" role="status" aria-label="Assistant is typing">
-            <span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" />
-          </div>
-        )}
+        {saveError && <p role="alert" className="text-xs text-flagged-fg">{saveError}</p>}
         <div ref={endRef} />
       </div>
 
       <div className="space-y-2 border-t border-line p-3">
         <div className="flex flex-wrap gap-2">
-          {QUICK_ACTIONS.map((s) => (
-            <button key={s} type="button" disabled={busy || !alertId} onClick={() => void send(s)} className="min-h-11 rounded-full border border-line px-3 text-xs text-fg-2 hover:bg-hover disabled:opacity-50">{s}</button>
+          {QUICK_ACTIONS.map((a) => (
+            <button key={a.label} type="button" disabled={busy || !alertId} onClick={() => submit(a.label, a.intent)} className="min-h-11 rounded-full border border-line px-3 text-xs text-fg-2 hover:bg-hover disabled:opacity-50">{a.label}</button>
           ))}
+          {alertId && (
+            <>
+              <select aria-label="Report language" value={reportLang} onChange={(e) => setReportLang(e.target.value as ReportLanguage)} className="min-h-11 glass-ctl px-2 text-xs text-fg">
+                <option value="en">EN</option>
+                <option value="id">ID</option>
+              </select>
+              <button type="button" disabled={saving || busy || !canReport} onClick={() => void makeReport()} className="flex min-h-11 items-center gap-2 glass-ctl px-3 text-xs disabled:opacity-50">
+                <FilePlus2 size={14} aria-hidden />{saving ? 'Generating report…' : incident ? 'New report version' : 'Create Incident Report'}
+              </button>
+            </>
+          )}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); void send(input) }} className="flex gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); submit(input) }} className="flex gap-2">
           <input aria-label="Message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask the assistant…" className="min-h-11 min-w-0 flex-1 glass-ctl px-3 text-fg placeholder:text-muted" />
-          <button type="submit" aria-label="Send" disabled={busy || !input.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center btn-primary rounded-ctl disabled:opacity-50"><Send size={18} aria-hidden /></button>
+          {busy ? (
+            <button type="button" aria-label="Stop" onClick={stop} className="flex h-11 w-11 shrink-0 items-center justify-center glass-ctl rounded-ctl"><Square size={16} aria-hidden /></button>
+          ) : (
+            <button type="submit" aria-label="Send" disabled={!input.trim()} className="flex h-11 w-11 shrink-0 items-center justify-center btn-primary rounded-ctl disabled:opacity-50"><Send size={18} aria-hidden /></button>
+          )}
         </form>
-        <p className="text-center text-[11px] text-muted">Powered by Gemini (mock)</p>
+        <p className="text-center text-[11px] text-muted">{poweredByLabel(status)}</p>
       </div>
     </div>
   )
 }
-

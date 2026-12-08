@@ -35,11 +35,19 @@ class IncidentPatch(BaseModel):
 class IncidentCreate(BaseModel):
     alertId: str
     report: str | None = Field(default=None, max_length=50_000)
+    # True: server membuat laporan terstruktur lewat Gemini (fallback template bila AI tidak tersedia).
+    generate: bool = False
 
 
 class AssistantRequest(BaseModel):
     alertId: str | None = None
     message: str = Field(min_length=1, max_length=4000)
+    # Mode jawaban dari quick action UI (bukan ditebak dari teks): explain | mitigate | false_positive | free.
+    intent: Literal["explain", "mitigate", "false_positive", "free"] = "free"
+    # True = abaikan cache jawaban (tombol Regenerate).
+    regenerate: bool = False
+    # Diterima demi kompatibilitas kontrak, tetapi DIABAIKAN: riwayat otoritatif ada di server.
+    history: list[dict[str, str]] | None = Field(default=None, max_length=50)
 
 
 class NotificationPrefs(BaseModel):

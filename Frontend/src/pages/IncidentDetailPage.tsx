@@ -1,7 +1,9 @@
 import { Printer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { AiReportBadge } from '../components/AiReportBadge'
 import { IncidentStatusBadge } from '../components/Badges'
+import { IncidentReports } from '../components/IncidentReports'
 import { INCIDENT_STATUS_LABEL, INCIDENT_STATUSES } from '../constants'
 import { Markdown } from '../components/Markdown'
 import { Card, ClassDot, ErrorState, SeverityBadge, Skeleton, PageHeader } from '../components/ui'
@@ -85,7 +87,16 @@ export function IncidentDetailPage() {
         </Card>
       )}
 
-      {i.report && <Card title="AI report"><Markdown source={i.report} /></Card>}
+      {i.report && (
+        <Card title="AI report">
+          <div className="space-y-3">
+            <AiReportBadge incident={i} />
+            <Markdown source={i.report} />
+          </div>
+        </Card>
+      )}
+
+      <IncidentReports incidentId={i.id} />
 
       <Card title={`Alerts (${alerts.length})`}>
         <div className="-mx-5 overflow-x-auto">

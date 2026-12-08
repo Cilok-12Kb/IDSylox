@@ -2,6 +2,7 @@ import { Settings } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import pkg from '../../package.json'
 import { ApiKeyField } from '../components/ApiKeyField'
+import { AssistantStatusCard } from '../components/AssistantStatusCard'
 import { Logo } from '../components/Logo'
 import { Toggle } from '../components/Toggle'
 import { usePreference, useSystemReducedMotion } from '../theme/usePreferences'
@@ -87,6 +88,10 @@ export function SettingsPage() {
         <Toggle label="High alerts" checked={draft.notifications.high} onChange={(v) => setNotif('high', v)} />
         <Toggle label="Browser push" hint="Requires permission in a later phase" checked={draft.notifications.push} onChange={(v) => setNotif('push', v)} />
         <Toggle label="Daily email digest" checked={draft.notifications.emailDigest} onChange={(v) => setNotif('emailDigest', v)} />
+      </Card>
+
+      <Card title="AI assistant">
+        <AssistantStatusCard />
       </Card>
 
       <Card title="Gemini API key">

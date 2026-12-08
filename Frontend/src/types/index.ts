@@ -137,6 +137,32 @@ export interface Incident {
   source?: 'correlation' | 'ai_report'
   /** Markdown report body, present for AI-generated reports. */
   report?: string
+  /** Structured AI report (null when the template fallback was used). */
+  reportData?: IncidentReportData | null
+  reportMeta?: ReportMeta
+}
+
+export type EvidenceSource = 'prediction' | 'flow' | 'heuristic' | 'model_metrics' | 'pipeline_warning'
+
+/** Structured incident report returned by the backend (validated server-side). */
+export interface IncidentReportData {
+  title: string
+  summary: string
+  severity: Severity
+  /** Built by the server from real data, never by the LLM. */
+  timeline: { time: string; event: string }[]
+  affectedHosts: string[]
+  evidence: { description: string; source: EvidenceSource }[]
+  recommendedActions: { order: number; action: string; labEnvironment: boolean; rationale: string }[]
+  modelLimitations: string
+  analystNotes: string
+}
+
+export interface ReportMeta {
+  aiGenerated: boolean
+  model: string | null
+  fallback: boolean
+  reason: string | null
 }
 
 export interface Host {
@@ -203,17 +229,66 @@ export interface ChatMessage {
   timestamp: string
 }
 
+/** Result of the local mock template (used by mocks/assistantReply.ts). */
 export interface AssistantReply {
   message: ChatMessage
   /** True when the reply is a full report that can be saved as an incident. */
   reportable: boolean
 }
 
-/** Contract for the future backend endpoint (POST /api/v1/assistant/chat). Gemini is called server-side only. */
-export interface AssistantRequest {
-  alertId?: string
-  message: string
+/** Answer mode chosen by the UI (quick action), never guessed from the text. */
+export type ChatIntent = 'explain' | 'mitigate' | 'false_positive' | 'free'
+
+/** GET /assistant/status. Never contains the API key. */
+export type LlmProviderName = 'none' | 'ollama' | 'gemini'
+
+export interface AssistantStatus {
+  provider: LlmProviderName
+  model: string | null
+  configured: boolean
+  enabled: boolean
+  /** null = not applicable / unknown; false = provider configured but unreachable or model missing. */
+  available: boolean | null
+  unavailableReason: string | null
+  local: boolean
+  privacy: string
+  effectiveConfig: Record<string, unknown>
+  lastError: { reason: string; at: string; retryAt: string | null } | null
 }
+
+export type FallbackReason =
+  | 'disabled'
+  | 'not_configured'
+  | 'local_unavailable'
+  | 'model_missing'
+  | 'busy'
+  | 'timeout'
+  | 'quota'
+  | 'upstream_error'
+  | 'auth_error'
+  | 'blocked'
+  | 'invalid_output'
+
+/** Server-Sent Events from POST /assistant/chat. */
+export type AssistantEvent =
+  | { type: 'delta'; text: string }
+  | {
+      type: 'done'
+      messageId: string
+      fallback: boolean
+      reason: FallbackReason | null
+      reportable: boolean
+      model: string | null
+      provider: LlmProviderName | null
+      local: boolean
+      outOfScopeIpDetected: boolean
+      /** The answer hit the token limit and was cut off. */
+      truncated: boolean
+      /** Served from the 15-minute answer cache (no model call). */
+      cached: boolean
+      retryAfter: number | null
+    }
+  | { type: 'error'; code: string; message: string }
 
 export interface SensorStatus {
   state: 'live' | 'paused' | 'offline'

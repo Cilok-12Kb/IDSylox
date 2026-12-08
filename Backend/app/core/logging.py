@@ -11,3 +11,5 @@ def setup_logging() -> None:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(logging.INFO)
+    # SDK Gemini mencatat "AFC is enabled ..." di level INFO: tidak berguna di sini.
+    logging.getLogger("google_genai").setLevel(logging.WARNING)

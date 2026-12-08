@@ -50,9 +50,11 @@ def test_alert_detail_shape_and_class_names(analyst: TestClient) -> None:
     assert analyst.get("/api/alerts/nope").status_code == 404
 
 
-def test_assistant_mock(analyst: TestClient) -> None:
+def test_assistant_template_fallback_is_sse(analyst: TestClient) -> None:
+    """GEMINI_ENABLED default false: jawaban = template mock lewat SSE dengan flag fallback."""
     r = analyst.post("/api/assistant/chat", json={"alertId": "alert-0001", "message": "buat laporan"}, headers=ORIGIN)
-    assert r.status_code == 200 and r.json()["reportable"] is True
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    assert "event: delta" in r.text and '"fallback": true' in r.text and '"reason": "disabled"' in r.text
     bad = analyst.post("/api/assistant/chat", json={"alertId": "zzz", "message": "hi"}, headers=ORIGIN)
     assert bad.status_code == 404
 

@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { CommandPalette } from '../components/CommandPalette'
 import { Logo } from '../components/Logo'
+import { ReportToasts } from '../components/ReportToasts'
 import { Toasts } from '../components/Toasts'
 import { Topbar } from '../components/Topbar'
 import { Backdrop, useRipple } from '../components/ui'
@@ -156,6 +157,7 @@ export function MainLayout() {
       </div>
       <BottomTabs />
       <Toasts />
+      <ReportToasts />
       <CommandPalette key={String(paletteOpen)} open={paletteOpen} onClose={closePalette} />
     </div>
   )

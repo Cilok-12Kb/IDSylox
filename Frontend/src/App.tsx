@@ -14,6 +14,8 @@ const AlertsPage = lazy(() => import('./pages/AlertsPage').then((m) => ({ defaul
 const AlertDetailPage = lazy(() => import('./pages/AlertDetailPage').then((m) => ({ default: m.AlertDetailPage })))
 const IncidentsPage = lazy(() => import('./pages/IncidentsPage').then((m) => ({ default: m.IncidentsPage })))
 const IncidentDetailPage = lazy(() => import('./pages/IncidentDetailPage').then((m) => ({ default: m.IncidentDetailPage })))
+const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
+const ReportDetailPage = lazy(() => import('./pages/ReportDetailPage').then((m) => ({ default: m.ReportDetailPage })))
 const NetworkPage = lazy(() => import('./pages/NetworkPage').then((m) => ({ default: m.NetworkPage })))
 const FlowsPage = lazy(() => import('./pages/FlowsPage').then((m) => ({ default: m.FlowsPage })))
 const HostsPage = lazy(() => import('./pages/HostsPage').then((m) => ({ default: m.HostsPage })))
@@ -36,6 +38,8 @@ export default function App() {
                 <Route path="alerts/:id" element={<AlertDetailPage />} />
                 <Route path="incidents" element={<IncidentsPage />} />
                 <Route path="incidents/:id" element={<IncidentDetailPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+                <Route path="reports/:reportId" element={<ReportDetailPage />} />
                 <Route path="network" element={<NetworkPage />} />
                 <Route path="flows" element={<FlowsPage />} />
                 <Route path="hosts" element={<HostsPage />} />
