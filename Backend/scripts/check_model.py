@@ -17,7 +17,7 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "-1"  # sebelum TensorFlow diimpor\nif hasa
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-from app.ml import model_check as mc  # noqa: E402
+from app.ml import model_check as mc
 
 ROOT = BACKEND / os.environ.get("ARTIFACT_DIR", "models")
 DOC = BACKEND.parent / "docs" / "MODEL_INFO.md"

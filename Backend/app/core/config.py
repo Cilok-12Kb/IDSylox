@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     replay_seed: int = 42
 
     @model_validator(mode="after")
-    def _check_secret(self) -> "Settings":
+    def _check_secret(self) -> Settings:
         if not self.secret_key:
             if self.app_env == "prod":
                 raise ValueError("SECRET_KEY wajib diisi saat APP_ENV=prod")

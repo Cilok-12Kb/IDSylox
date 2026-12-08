@@ -10,16 +10,16 @@ from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"  # sebelum TensorFlow diimpor
 
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import pytest  # noqa: E402
+import numpy as np
+import pandas as pd
+import pytest
 
 pytest.importorskip("tensorflow", reason="requirements-ml.txt belum dipasang")
 
-from app.ml.artifacts import PipelineArtifacts, load_pipeline_artifacts  # noqa: E402
-from app.ml.image import to_images  # noqa: E402
-from app.ml.model import CnnModel  # noqa: E402
-from app.ml.preprocess import preprocess  # noqa: E402
+from app.ml.artifacts import PipelineArtifacts, load_pipeline_artifacts
+from app.ml.image import to_images
+from app.ml.model import CnnModel
+from app.ml.preprocess import preprocess
 
 CPU_REFERENCE = Path(__file__).parent / "fixtures" / "golden_probs_cpu_reference.npy"
 

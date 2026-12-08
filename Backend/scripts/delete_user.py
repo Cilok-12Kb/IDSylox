@@ -10,10 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import select
 
-from app.db.models import User  # noqa: E402
-from app.db.session import get_session_factory, init_db  # noqa: E402
+from app.db.models import User
+from app.db.session import get_session_factory, init_db
 
 
 def main() -> int:

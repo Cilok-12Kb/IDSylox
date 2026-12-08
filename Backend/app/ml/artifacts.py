@@ -93,10 +93,10 @@ def read_json(name: str) -> Any:
 # --------------------------------------------------------------------------------------
 # Bundel artefak untuk pipeline inferensi (B2): dimuat & divalidasi SEKALI saat startup.
 # --------------------------------------------------------------------------------------
-import hashlib  # noqa: E402
-from dataclasses import dataclass  # noqa: E402
+import hashlib
+from dataclasses import dataclass
 
-import numpy as np  # noqa: E402
+import numpy as np
 
 
 def feature_order_hash(feature_order: list[str]) -> str:

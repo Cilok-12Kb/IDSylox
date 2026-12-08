@@ -105,7 +105,7 @@ def parity(model: Any, root: Path) -> dict[str, Any]:
         "worst_sample": worst, "worst_class": int(diff[worst].argmax()),
         "worst_ours": float(probs[worst].max()), "worst_golden": float(g["probs"][worst].max()),
         "max_abs_diff_batch1": float(np.abs(one - g["probs"]).max()),
-        "n": int(len(preds)), "argmax_match": int((preds == g["preds"]).sum()),
+        "n": len(preds), "argmax_match": int((preds == g["preds"]).sum()),
         "argmax_agreement": float((preds == g["preds"]).mean()),
         "max_abs_diff": float(diff.max()), "mean_abs_diff": float(diff.mean()),
         "accuracy_vs_y_true": float((preds == g["y_true"]).mean()),

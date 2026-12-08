@@ -19,7 +19,7 @@ def iso(dt: datetime) -> str:
 
 
 def secs(ts: str) -> float:
-    return datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+    return datetime.fromisoformat(ts).timestamp()
 
 
 class MockStore:

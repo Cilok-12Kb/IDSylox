@@ -7,7 +7,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from app.ml.artifacts import PipelineArtifacts, feature_order_hash, load_pipeline_artifacts
+from app.ml.artifacts import (
+    PipelineArtifacts,
+    feature_order_hash,
+    load_pipeline_artifacts,
+)
 from app.ml.preprocess import PipelineInputError, preprocess
 from app.services.severity import severity_for
 

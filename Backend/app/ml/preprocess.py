@@ -32,7 +32,7 @@ def _to_float(value: Any) -> float:
     if value is None:
         return math.nan
     if isinstance(value, bool):
-        raise ValueError("bool tidak diterima")
+        raise ValueError("bool tidak diterima") # noqa: TRY004 - ditangani sebagai 422 validasi
     if isinstance(value, (int, float, np.integer, np.floating)):
         return float(value)
     if isinstance(value, str):

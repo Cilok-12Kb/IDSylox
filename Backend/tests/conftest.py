@@ -16,14 +16,14 @@ os.environ.update({
     "LIVE_SOURCE": "mock",  # test replay membuat ReplayStore sendiri
 })
 
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
+import pytest
+from fastapi.testclient import TestClient
 
-from app.core.security import hash_password  # noqa: E402
-from app.db.models import User  # noqa: E402
-from app.db.session import get_session_factory, init_db  # noqa: E402
-from app.main import app  # noqa: E402
-from app.routers.auth import limiter  # noqa: E402
+from app.core.security import hash_password
+from app.db.models import User
+from app.db.session import get_session_factory, init_db
+from app.main import app
+from app.routers.auth import limiter
 
 ORIGIN = {"Origin": "http://localhost:5173"}
 ADMIN = ("admin@test.local", "admin-password-123")

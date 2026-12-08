@@ -11,13 +11,13 @@ from pathlib import Path
 
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"  # sebelum TensorFlow diimpor
 
-import numpy as np  # noqa: E402
-import pytest  # noqa: E402
+import numpy as np
+import pytest
 
 pytest.importorskip("tensorflow", reason="requirements-ml.txt belum dipasang")
 
-from app.core.config import get_settings  # noqa: E402
-from app.ml import model_check as mc  # noqa: E402
+from app.core.config import get_settings
+from app.ml import model_check as mc
 
 ROOT = get_settings().artifact_path
 CFG = json.loads((ROOT / "model_config.json").read_text(encoding="utf-8"))

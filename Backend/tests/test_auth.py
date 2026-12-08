@@ -12,7 +12,7 @@ PROTECTED = ["/api/auth/me", "/api/dashboard", "/api/flows", "/api/alerts", "/ap
              "/api/search?q=a", "/api/sensor/status", "/api/notifications"]
 
 
-def _login(c: TestClient, password: str, email: str = ANALYST[0], remember: bool = False):  # noqa: ANN202
+def _login(c: TestClient, password: str, email: str = ANALYST[0], remember: bool = False):
     return c.post("/api/auth/login", json={"email": email, "password": password, "remember": remember}, headers=ORIGIN)
 
 

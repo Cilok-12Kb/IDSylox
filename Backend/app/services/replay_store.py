@@ -52,7 +52,7 @@ def num(value: str, is_int: bool) -> float | int | str:
 class ReplayStore(MockStore):
     """Menggantikan MockStore saat LIVE_SOURCE=replay."""
 
-    def __init__(self, art: PipelineArtifacts, info: ReplayData, seed: int = 42) -> None:  # noqa: super tidak dipanggil
+    def __init__(self, art: PipelineArtifacts, info: ReplayData, seed: int = 42) -> None:
         self.art = art
         self.info = info
         self.class_names = list(art.class_names)
@@ -85,7 +85,7 @@ class ReplayStore(MockStore):
 
     def _count_traffic(self, ts: datetime, malicious: bool, nbytes: float, alert: bool) -> None:
         minute = ts.replace(second=0, microsecond=0)
-        last = datetime.fromisoformat(self.traffic[-1]["timestamp"].replace("Z", "+00:00"))
+        last = datetime.fromisoformat(self.traffic[-1]["timestamp"])
         while last < minute:
             last += timedelta(minutes=1)
             self.traffic.append(self._bucket(last))

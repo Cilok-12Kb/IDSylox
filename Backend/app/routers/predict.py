@@ -7,7 +7,12 @@ from app.core.deps import CurrentUser
 from app.ml import artifacts as art
 from app.ml.preprocess import PipelineInputError
 from app.ml.runtime import runtime
-from app.schemas.predict import FeatureOrderResponse, PredictRequest, PredictResponse, PredictResult
+from app.schemas.predict import (
+    FeatureOrderResponse,
+    PredictRequest,
+    PredictResponse,
+    PredictResult,
+)
 from app.services.severity import severity_for
 
 router = APIRouter(tags=["model"])

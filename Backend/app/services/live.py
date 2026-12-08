@@ -83,7 +83,7 @@ class ReplayFeeder:
                 await asyncio.sleep(self.interval)
                 try:
                     await self.step()
-                except Exception:  # noqa: BLE001 - satu flow buruk tidak boleh mematikan feed
+                except Exception:
                     logger.exception("replay: gagal memproses flow (dilewati)")
         except asyncio.CancelledError:
             logger.info("replay dihentikan")

@@ -1,5 +1,5 @@
 """Dashboard, flows, alerts (mock). Semua butuh login."""
-# ruff: noqa: N803  (nama query param camelCase mengikuti kontrak frontend)
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -8,11 +8,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query
 
 from app.core.deps import CurrentUser
+from app.ml import artifacts as art
+from app.ml.runtime import runtime
 from app.mocks import views
 from app.mocks.detail import build_alert_detail
 from app.mocks.store import secs
-from app.ml import artifacts as art
-from app.ml.runtime import runtime
 from app.routers.common import SEV_RANK, Json, Page, Size, Store, paginate
 from app.schemas.api import AlertPatch
 from app.services.model_info import build_model_info

@@ -11,9 +11,9 @@ from typing import Any
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"  # SEBELUM TensorFlow diimpor: CPU saja
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
-import numpy as np  # noqa: E402
+import numpy as np
 
-from app.ml.artifacts import ArtifactError, PipelineArtifacts  # noqa: E402
+from app.ml.artifacts import ArtifactError, PipelineArtifacts
 
 logger = logging.getLogger("idsylox.model")
 
@@ -41,7 +41,7 @@ class CnnModel:
             import keras
             keras.config.disable_interactive_logging()
             self._model: Any = keras.models.load_model(art.model_path, compile=False)
-        except Exception as exc:  # noqa: BLE001 - dilaporkan sebagai ArtifactError
+        except Exception as exc:
             raise ArtifactError(f"Gagal memuat model {art.model_path.name}: {exc}") from exc
         expected = tuple(art.model_cfg["input_shape"])
         if tuple(self._model.input_shape[1:]) != expected:

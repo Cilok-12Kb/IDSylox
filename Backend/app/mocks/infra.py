@@ -5,7 +5,6 @@ import math
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from app.mocks import lab
 from app.mocks.lab import LAB
 
 if TYPE_CHECKING:
