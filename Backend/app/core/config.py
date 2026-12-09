@@ -69,7 +69,8 @@ class Settings(BaseSettings):
     replay_csv: str = ""
     replay_interval_sec: float = Field(default=3.0, gt=0)
     replay_seed: int = 42
-    # Folder PDF laporan + index.json (di-ignore git lewat Backend/data/*). Dipindah ke DB di fase B4.
+    # Folder PDF laporan (di-ignore git lewat Backend/data/*). Metadata ada di tabel `reports`;
+    # index.json lama diimpor sekali saat startup lalu diganti nama menjadi index.json.imported.
     reports_dir: str = "data/reports"
 
     @model_validator(mode="after")

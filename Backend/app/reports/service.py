@@ -104,7 +104,7 @@ async def create_incident_report(
             "language": language,
         }
 
-    item: Json = await asyncio.to_thread(store.create, incident_id, build)
+    item: Json = await asyncio.to_thread(store.create, incident_id, build, user_id)
     with (
         s.lock
     ):  # sinkronkan insiden (halaman Incident Detail memakai report/reportMeta)

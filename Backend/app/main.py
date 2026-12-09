@@ -16,11 +16,12 @@ from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings, get_settings
 from app.core.deps import check_origin
 from app.core.logging import setup_logging
-from app.db.session import close_db, init_db
+from app.db.session import close_db, get_session_factory, init_db
 from app.llm.ollama_client import OllamaProvider
 from app.ml import artifacts as art
 from app.ml.runtime import runtime
 from app.mocks.store import MockStore
+from app.reports.importer import import_reports_index
 from app.routers import assistant, auth, data, incidents, misc, predict, reports, ws
 from app.services.live import LiveHub, ReplayFeeder
 from app.services.model_info import validate_dataset_info
@@ -63,6 +64,16 @@ async def _start_replay(app: FastAPI, settings: Settings) -> None:
     )
 
 
+def _import_reports_index(settings: Settings) -> None:
+    """Impor index.json lama ke tabel reports (idempoten). Gagal tidak menghentikan startup."""
+    try:
+        import_reports_index(get_session_factory(), settings.reports_path)
+    except Exception:
+        logger.exception(
+            "impor index.json laporan gagal (dicoba lagi saat start berikutnya)"
+        )
+
+
 def _start_llm_warmup(app: FastAPI, settings: Settings) -> asyncio.Task[None] | None:
     """Warm-up Ollama di background (num_predict=1). Gagal hanya dicatat; app tetap jalan."""
     if settings.llm_provider != "ollama" or not settings.llm_configured:
@@ -76,6 +87,7 @@ def _start_llm_warmup(app: FastAPI, settings: Settings) -> asyncio.Task[None] | 
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()  # gagal start bila SECRET_KEY kosong di prod
     init_db()
+    _import_reports_index(settings)
     app.state.hub = LiveHub()
     app.state.store = MockStore(art.class_names())
     app.state.live_info = None
