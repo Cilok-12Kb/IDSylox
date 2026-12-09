@@ -31,7 +31,9 @@ Work in progress.
 - [ ] Backend API
 - [ ] Model inference
 - [ ] LLM assistant
-- [ ] Live capture
+- [ ] Live capture — planned: custom NFStream-based extractor
+
+Live capture is not available. The demo runs in replay mode (`LIVE_SOURCE=replay`) on the NF-UNSW-NB15-v3 test set. nProbe, the tool that produced the dataset features, is not used because version 11.2 requires a license. A future custom extractor based on NFStream plugins would be validated against the dataset using the original UNSW-NB15 pcaps.
 
 ## Running the Frontend (for now)
 
