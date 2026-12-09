@@ -16,7 +16,7 @@ from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings, get_settings
 from app.core.deps import check_origin
 from app.core.logging import setup_logging
-from app.db.session import init_db
+from app.db.session import close_db, init_db
 from app.llm.ollama_client import OllamaProvider
 from app.ml import artifacts as art
 from app.ml.runtime import runtime
@@ -115,6 +115,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        close_db()  # checkpoint WAL + tutup koneksi; engine dibuat ulang bila dibutuhkan lagi
 
 
 def health_payload(app: FastAPI, settings: Settings) -> dict[str, Any]:

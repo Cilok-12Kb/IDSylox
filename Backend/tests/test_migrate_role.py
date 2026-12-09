@@ -1,36 +1,41 @@
-"""Migrasi: kolom users.role dibuang, data user dan password hash tetap, idempoten."""
+"""Migrasi 0001: DB lama yang masih punya users.role dimigrasi tanpa kehilangan data user.
+
+Menggantikan test db/migrate.py (dihapus). Juga menjaga aturan: tidak ada role/RBAC di kode aplikasi.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import inspect, text
 
-from app.db.migrate import drop_user_role
+from app.db.migrations import migrate_to_head
+from app.db.session import make_engine
+from tests.db_helpers import OLD_USERS_DDL, old_db
 
 
-def test_drop_role_keeps_data(tmp_path: Path) -> None:
-    engine = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
-    with engine.begin() as c:
-        c.execute(
-            text(
-                "CREATE TABLE users (id VARCHAR(36) PRIMARY KEY, email VARCHAR(255) NOT NULL, name VARCHAR(120) NOT NULL,"
-                " role VARCHAR(16) NOT NULL, password_hash VARCHAR(255) NOT NULL, created_at DATETIME)"
-            )
-        )
-        c.execute(text("CREATE UNIQUE INDEX ix_users_email ON users (email)"))
-        c.execute(
-            text(
-                "INSERT INTO users VALUES ('u1','a@b.co','A','admin','$argon2id$hash','2026-01-01')"
-            )
-        )
-    assert drop_user_role(engine) is True
-    assert "role" not in {c["name"] for c in inspect(engine).get_columns("users")}
-    with engine.connect() as c:
-        assert c.execute(
-            text("SELECT id, email, name, password_hash FROM users")
-        ).one() == ("u1", "a@b.co", "A", "$argon2id$hash")
-    assert drop_user_role(engine) is False
+def test_0001_migrates_old_db_with_role_column_and_keeps_users(
+    tmp_path: Path,
+) -> None:
+    db = old_db(tmp_path / "old.db")
+    engine = make_engine(f"sqlite:///{db.as_posix()}")
+    try:
+        assert "role" in {c["name"] for c in inspect(engine).get_columns("users")}
+        migrate_to_head(engine)
+        insp = inspect(engine)
+        assert "role" not in {c["name"] for c in insp.get_columns("users")}
+        with engine.connect() as c:
+            assert c.execute(
+                text("SELECT id, email, name, password_hash FROM users")
+            ).one() == ("u1", "a@b.co", "A", "$argon2id$hash")
+        assert "alerts" in insp.get_table_names()
+        migrate_to_head(engine)  # idempoten
+    finally:
+        engine.dispose()
+
+
+def test_old_ddl_really_has_role() -> None:
+    assert "role" in OLD_USERS_DDL
 
 
 def test_no_role_in_app_code() -> None:
