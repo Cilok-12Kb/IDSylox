@@ -1,4 +1,5 @@
 """Distribusi event live (WebSocket) dan feeder replay (task latar belakang)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -44,8 +45,14 @@ class LiveHub:
 class ReplayFeeder:
     """Memutar flow CSV satu per satu (berulang) lewat pipeline ASLI."""
 
-    def __init__(self, store: ReplayStore, data: ReplayData, pipeline: InferencePipeline,
-                 hub: LiveHub, interval_sec: float) -> None:
+    def __init__(
+        self,
+        store: ReplayStore,
+        data: ReplayData,
+        pipeline: InferencePipeline,
+        hub: LiveHub,
+        interval_sec: float,
+    ) -> None:
         self.store, self.data, self.pipeline, self.hub = store, data, pipeline, hub
         self.interval = interval_sec
         self.cursor = 0
@@ -69,7 +76,9 @@ class ReplayFeeder:
     async def step(self) -> dict[str, Any]:
         i = self._next_index()
         result = await self.pipeline.apredict_flows([self.data.rows[i]])
-        flow, alert = self.store.ingest(self.data.rows[i], self.data.labels[i], result.predictions[0])
+        flow, alert = self.store.ingest(
+            self.data.rows[i], self.data.labels[i], result.predictions[0]
+        )
         with self.store.lock:
             data = views.dashboard(self.store, build_model_info())
         payload = {"flow": flow, "alert": alert, "data": data}
@@ -77,7 +86,9 @@ class ReplayFeeder:
         return payload
 
     async def run(self) -> None:
-        logger.info("replay mulai: interval=%.1fs file=%s", self.interval, self.data.path.name)
+        logger.info(
+            "replay mulai: interval=%.1fs file=%s", self.interval, self.data.path.name
+        )
         try:
             while True:
                 await asyncio.sleep(self.interval)

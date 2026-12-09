@@ -1,4 +1,5 @@
 """Membentuk ModelInfo (halaman Model) dari artefak ASLI. Semua angka dibaca dari file."""
+
 from __future__ import annotations
 
 import json
@@ -23,7 +24,11 @@ def validate_dataset_info() -> None:
     """Peringatkan bila test di dataset_info.json tidak sama dengan n_test model."""
     n_test = art.model_config()["test_metrics"]["n_test"]
     if dataset_info()["test"] != n_test:
-        logger.warning("dataset_info.test=%s berbeda dari model_config n_test=%s", dataset_info()["test"], n_test)
+        logger.warning(
+            "dataset_info.test=%s berbeda dari model_config n_test=%s",
+            dataset_info()["test"],
+            n_test,
+        )
 
 
 def _diagnosis(names: list[str]) -> list[dict[str, Any]]:
@@ -34,22 +39,35 @@ def _diagnosis(names: list[str]) -> list[dict[str, Any]]:
             continue
         d = rows[c]
         other = d["paling sering tertukar dg"]
-        out.append({
-            "attackClass": c, "nTest": int(d["n_test"]), "correctPct": float(d["benar (%)"]),
-            "passedAsBenignPct": float(d["lolos sbg Benign (%)"]),
-            "confusedToOtherAttackPct": float(d["salah ke serangan lain (%)"]),
-            "mostConfusedWith": other if other in names else None,
-        })
+        out.append(
+            {
+                "attackClass": c,
+                "nTest": int(d["n_test"]),
+                "correctPct": float(d["benar (%)"]),
+                "passedAsBenignPct": float(d["lolos sbg Benign (%)"]),
+                "confusedToOtherAttackPct": float(d["salah ke serangan lain (%)"]),
+                "mostConfusedWith": other if other in names else None,
+            }
+        )
     return out
 
 
 def _representation(ic: dict[str, Any]) -> dict[str, Any]:
     return {
-        "type": "adaptive-resolution flow-as-image", "imgRows": ic["img_rows"], "imgCols": ic["img_cols"],
-        "channels": ic["channels"], "colormap": ic["colormap"], "mappingHash": ic["config_hash"],
-        "importantZone": {"gridSize": ic["important_zone_grid_size"], "pixels": ic["important_zone_pixels"]},
-        "blockSize": ic["block_size"], "nImportantFeatures": ic["n_important_features"],
-        "nRegularFeatures": ic["n_regular_features"], "nPaddingPixels": ic["n_padding_pixels"],
+        "type": "adaptive-resolution flow-as-image",
+        "imgRows": ic["img_rows"],
+        "imgCols": ic["img_cols"],
+        "channels": ic["channels"],
+        "colormap": ic["colormap"],
+        "mappingHash": ic["config_hash"],
+        "importantZone": {
+            "gridSize": ic["important_zone_grid_size"],
+            "pixels": ic["important_zone_pixels"],
+        },
+        "blockSize": ic["block_size"],
+        "nImportantFeatures": ic["n_important_features"],
+        "nRegularFeatures": ic["n_regular_features"],
+        "nPaddingPixels": ic["n_padding_pixels"],
         "nFeatures": ic["n_features"],
     }
 
@@ -64,10 +82,17 @@ def _static_model_info() -> dict[str, Any]:
     size = (get_settings().artifact_path / model_file).stat().st_size
 
     per_class = {r["class"]: r for r in art.read_csv(mc["per_class_metrics_file"])}
-    metrics = [{
-        "attackClass": c, "precision": float(per_class[c]["precision"]), "recall": float(per_class[c]["recall"]),
-        "f1": float(per_class[c]["f1"]), "support": int(per_class[c]["support"]), "prAuc": float(per_class[c]["pr_auc"]),
-    } for c in names]
+    metrics = [
+        {
+            "attackClass": c,
+            "precision": float(per_class[c]["precision"]),
+            "recall": float(per_class[c]["recall"]),
+            "f1": float(per_class[c]["f1"]),
+            "support": int(per_class[c]["support"]),
+            "prAuc": float(per_class[c]["pr_auc"]),
+        }
+        for c in names
+    ]
     cm = {r[""]: r for r in art.read_csv(mc["confusion_matrix_file"])}
     confusion = [[int(cm[a][p]) for p in names] for a in names]
 
@@ -81,14 +106,23 @@ def _static_model_info() -> dict[str, Any]:
         "fileName": model_file,
         "fileSizeMb": round(size / 1_000_000, 2),
         "trainedAt": mf["generated_at"],
-        "latency": {"valueMs": mc["inference_benchmark_training_device"]["batch_1_ms"], "device": "training-gpu"},  # diganti di build_model_info()
+        "latency": {
+            "valueMs": mc["inference_benchmark_training_device"]["batch_1_ms"],
+            "device": "training-gpu",
+        },  # diganti di build_model_info()
         "dataset": {
-            "name": "NF-UNSW-NB15-v3", "samples": ds["rowsAfterDedup"], "train": ds["train"],
-            "validation": ds["validation"], "test": ds["test"], "features": art.preprocessing_n_features(),
+            "name": "NF-UNSW-NB15-v3",
+            "samples": ds["rowsAfterDedup"],
+            "train": ds["train"],
+            "validation": ds["validation"],
+            "test": ds["test"],
+            "features": art.preprocessing_n_features(),
         },
         "architecture": {
-            "input": " × ".join(str(x) for x in mc["input_shape"]) + " (adaptive-resolution flow-as-image)",
-            "layers": layer_table(total), "totalParams": total,
+            "input": " × ".join(str(x) for x in mc["input_shape"])
+            + " (adaptive-resolution flow-as-image)",
+            "layers": layer_table(total),
+            "totalParams": total,
         },
         "metrics": metrics,
         "overall": {
@@ -99,8 +133,14 @@ def _static_model_info() -> dict[str, Any]:
         },
         "confusion": confusion,
         "extra": {
-            "headline": {"weightedF1": tm["weighted_f1"], "mcc": tm["mcc"], "rocAucOvrMacro": tm["roc_auc_ovr_macro"],
-                         "prAucMacro": tm["pr_auc_macro"], "epochs": tm["epochs"], "trainTimeSec": tm["train_time_sec"]},
+            "headline": {
+                "weightedF1": tm["weighted_f1"],
+                "mcc": tm["mcc"],
+                "rocAucOvrMacro": tm["roc_auc_ovr_macro"],
+                "prAucMacro": tm["pr_auc_macro"],
+                "epochs": tm["epochs"],
+                "trainTimeSec": tm["train_time_sec"],
+            },
             "diagnosis": _diagnosis(names),
             "representation": _representation(ic),
         },
@@ -116,4 +156,3 @@ def build_model_info() -> dict[str, Any]:
     if measured is not None:
         info["latency"] = measured
     return info
-

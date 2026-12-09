@@ -1,4 +1,5 @@
-﻿"""Hash password (Argon2), JWT sesi, dan rate limiter login."""
+"""Hash password (Argon2), JWT sesi, dan rate limiter login."""
+
 from __future__ import annotations
 
 import threading
@@ -26,7 +27,10 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str | None) -> bool:
     try:
-        return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
+        return (
+            _hasher.verify(password_hash or _DUMMY_HASH, password)
+            and password_hash is not None
+        )
     except (VerificationError, InvalidHashError):
         return False
 
@@ -44,7 +48,9 @@ def create_token(user_id: str, secret: str, remember: bool) -> str:
 def decode_token(token: str, secret: str) -> str | None:
     """Kembalikan user id, atau None bila token tidak valid/kedaluwarsa."""
     try:
-        data = jwt.decode(token, secret, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]})
+        data = jwt.decode(
+            token, secret, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]}
+        )
     except jwt.PyJWTError:
         return None
     sub = data.get("sub")

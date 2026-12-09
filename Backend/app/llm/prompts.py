@@ -1,4 +1,5 @@
 """System prompt dan pembungkus pesan. Teks pengguna selalu dibungkus sebagai DATA (anti prompt injection)."""
+
 from __future__ import annotations
 
 import json
@@ -170,20 +171,31 @@ def wrap_user_message(message: str, context: dict[str, Any] | None = None) -> st
     """Bungkus pesan sebagai data. `context` hanya disertakan pada pesan terakhir."""
     parts: list[str] = []
     if context is not None:
-        parts.append(f"<alert_context>\n{json.dumps(context, ensure_ascii=False, indent=1)}\n</alert_context>")
+        parts.append(
+            f"<alert_context>\n{json.dumps(context, ensure_ascii=False, indent=1)}\n</alert_context>"
+        )
     parts.append(f"<user_message>\n{escape_user_text(message)}\n</user_message>")
     return "\n".join(parts)
 
 
 def build_turns(
-    history: list[ChatTurn], message: str, context: dict[str, Any] | None, intent: str = "free"
+    history: list[ChatTurn],
+    message: str,
+    context: dict[str, Any] | None,
+    intent: str = "free",
 ) -> list[ChatTurn]:
     mode = ANSWER_MODES.get(intent, ANSWER_MODES["free"])
-    base = wrap_user_message(message, context) if context is not None else \
-        f"{NO_CONTEXT}\n{wrap_user_message(message)}"
+    base = (
+        wrap_user_message(message, context)
+        if context is not None
+        else f"{NO_CONTEXT}\n{wrap_user_message(message)}"
+    )
     final = f"{base}\n<answer_mode>\n{mode}\n</answer_mode>"
     # Pesan user lama juga dibungkus sebagai data; jawaban asisten dipakai apa adanya.
-    past = [ChatTurn("user", wrap_user_message(t.text)) if t.role == "user" else t for t in history]
+    past = [
+        ChatTurn("user", wrap_user_message(t.text)) if t.role == "user" else t
+        for t in history
+    ]
     return [*past, ChatTurn("user", final)]
 
 
@@ -193,11 +205,15 @@ def estimate_tokens(system: str, turns: list[ChatTurn]) -> int:
     return int(chars / 3.3) + 8 * (len(turns) + 1)
 
 
-def report_turns(message: str, context: dict[str, Any], language: str = "en") -> list[ChatTurn]:
+def report_turns(
+    message: str, context: dict[str, Any], language: str = "en"
+) -> list[ChatTurn]:
     """Prompt laporan. `language` MEMAKSA bahasa semua teks laporan (instruksi dari kamus i18n server)."""
     from app.i18n import t
 
-    task = REPORT_TASK.replace("{language_instruction}", t(language, "lang_instruction"))
+    task = REPORT_TASK.replace(
+        "{language_instruction}", t(language, "lang_instruction")
+    )
     return [ChatTurn("user", f"{wrap_user_message(message, context)}\n{task}")]
 
 

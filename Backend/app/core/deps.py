@@ -1,4 +1,5 @@
 """Dependency FastAPI: sesi dan proteksi Origin."""
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -23,9 +24,13 @@ def origin_allowed(origin: str | None, settings: Settings) -> bool:
     return (not settings.is_prod) and origin in settings.self_origins
 
 
-def check_origin(request: Request, settings: Annotated[Settings, Depends(get_settings)]) -> None:
+def check_origin(
+    request: Request, settings: Annotated[Settings, Depends(get_settings)]
+) -> None:
     """Tolak metode pengubah data bila Origin tidak ada di daftar yang diizinkan."""
-    if request.method in UNSAFE_METHODS and not origin_allowed(request.headers.get("origin"), settings):
+    if request.method in UNSAFE_METHODS and not origin_allowed(
+        request.headers.get("origin"), settings
+    ):
         raise HTTPException(status_code=403, detail="Origin not allowed")
 
 

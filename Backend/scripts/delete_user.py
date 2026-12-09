@@ -1,7 +1,8 @@
 """Hapus user berdasarkan email.
 
-  python scripts/delete_user.py --email a@b.co
+python scripts/delete_user.py --email a@b.co
 """
+
 from __future__ import annotations
 
 import argparse

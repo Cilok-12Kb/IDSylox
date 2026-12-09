@@ -1,4 +1,5 @@
 """Kompatibilitas: label PDF kini dari kamus i18n tunggal `app.i18n` (en | id)."""
+
 from __future__ import annotations
 
 from typing import Any

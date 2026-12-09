@@ -1,4 +1,5 @@
 """Bagian citra Adaptive-Resolution: gambar asli 36x36 + legenda zona (i18n) + kurung zona di luar piksel."""
+
 from __future__ import annotations
 
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, Table, TableStyle
@@ -29,15 +30,31 @@ def image_section(a: AlertSnapshot, lang: str) -> list[Flowable]:
 
     legend = [
         Paragraph(plain(lab["image_note"], 200), S["small"]),
-        line("img_important", grid=sp.zone_grid, block=sp.block_size, n=integer(sp.n_important), px=sp.zone_pixels),
+        line(
+            "img_important",
+            grid=sp.zone_grid,
+            block=sp.block_size,
+            n=integer(sp.n_important),
+            px=sp.zone_pixels,
+        ),
         line("img_regular", n=integer(sp.n_regular)),
         line("img_padding", n=integer(sp.n_padding)),
-        Paragraph(f'{plain(lab["img_total"].format(n=integer(sp.n_features), px=px, cmap=sp.colormap), 200)}', S["cell"]),
+        Paragraph(
+            f"{plain(lab['img_total'].format(n=integer(sp.n_features), px=px, cmap=sp.colormap), 200)}",
+            S["cell"],
+        ),
         ColorScale(sp.lut, 130, label=plain(lab["scale_value"], 12)),
     ]
     _ = mono
     width = sp.cols * SCALE + MARGIN
     t = Table([[img, legend]], colWidths=[width + 14, CONTENT_W - width - 14])
-    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                           ("BOTTOMPADDING", (0, 0), (0, 0), 6)]))
+    t.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (0, 0), 6),
+            ]
+        )
+    )
     return [*out, KeepTogether([t])]

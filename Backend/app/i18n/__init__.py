@@ -2,6 +2,7 @@
 
 Teks hasil LLM tidak lewat sini; bahasanya dipaksa lewat instruksi `lang_instruction` di prompt laporan.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -22,7 +23,11 @@ def norm_lang(lang: str | None) -> str:
 
 def t(lang: str, key: str, **kw: Any) -> str:
     """Ambil string; KeyError bila kunci tidak ada (kunci en & id dijaga sama oleh test)."""
-    return STRINGS[norm_lang(lang)][key].format(**kw) if kw else STRINGS[norm_lang(lang)][key]
+    return (
+        STRINGS[norm_lang(lang)][key].format(**kw)
+        if kw
+        else STRINGS[norm_lang(lang)][key]
+    )
 
 
 def flag_text(lang: str, code: str, **kw: Any) -> str:

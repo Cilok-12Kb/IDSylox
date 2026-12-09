@@ -7,6 +7,7 @@ Urutan meniru training (docs/PIPELINE.md §2):
   4) RobustScaler dalam FLOAT64 -> clip -> (z + c) / (2c) -> float32 di akhir
   5) OHE (kategori dicocokkan nilai) -> gabung -> urut feature_order
 """
+
 from __future__ import annotations
 
 import math
@@ -23,7 +24,9 @@ INT64_LIMIT = 2.0**63
 class PipelineInputError(ValueError):
     """Input flow tidak valid. `errors` berisi detail per baris/kolom (untuk respons 422)."""
 
-    def __init__(self, message: str, errors: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self, message: str, errors: list[dict[str, Any]] | None = None
+    ) -> None:
         super().__init__(message)
         self.errors = errors or []
 
@@ -32,7 +35,7 @@ def _to_float(value: Any) -> float:
     if value is None:
         return math.nan
     if isinstance(value, bool):
-        raise ValueError("bool tidak diterima") # noqa: TRY004 - ditangani sebagai 422 validasi
+        raise ValueError("bool tidak diterima")  # noqa: TRY004 - ditangani sebagai 422 validasi
     if isinstance(value, (int, float, np.integer, np.floating)):
         return float(value)
     if isinstance(value, str):
@@ -41,7 +44,9 @@ def _to_float(value: Any) -> float:
     raise ValueError(f"tipe {type(value).__name__} tidak diterima")
 
 
-def parse_raw(rows: Sequence[Mapping[str, Any]] | Any, art: PipelineArtifacts) -> np.ndarray:
+def parse_raw(
+    rows: Sequence[Mapping[str, Any]] | Any, art: PipelineArtifacts
+) -> np.ndarray:
     """Tahap 1: list-of-dict (atau DataFrame) -> float64 (n, 49) urut raw_feature_columns."""
     if hasattr(rows, "to_dict"):
         rows = rows.to_dict("records")
@@ -50,8 +55,10 @@ def parse_raw(rows: Sequence[Mapping[str, Any]] | Any, art: PipelineArtifacts) -
         raise PipelineInputError("batch kosong")
     missing = [c for c in art.raw_columns if any(c not in r for r in rows)]
     if missing:
-        raise PipelineInputError("kolom wajib hilang: " + ", ".join(missing),
-                                 [{"column": c, "error": "missing"} for c in missing])
+        raise PipelineInputError(
+            "kolom wajib hilang: " + ", ".join(missing),
+            [{"column": c, "error": "missing"} for c in missing],
+        )
     errors: list[dict[str, Any]] = []
     out = np.empty((n, len(art.raw_columns)), dtype=np.float64)
     for i, row in enumerate(rows):
@@ -59,9 +66,18 @@ def parse_raw(rows: Sequence[Mapping[str, Any]] | Any, art: PipelineArtifacts) -
             try:
                 out[i, j] = _to_float(row[col])
             except (ValueError, TypeError) as exc:
-                errors.append({"row": i, "column": col, "value": repr(row[col]), "error": str(exc)})
+                errors.append(
+                    {
+                        "row": i,
+                        "column": col,
+                        "value": repr(row[col]),
+                        "error": str(exc),
+                    }
+                )
     if errors:
-        raise PipelineInputError(f"{len(errors)} nilai tidak bisa di-parse sebagai angka", errors)
+        raise PipelineInputError(
+            f"{len(errors)} nilai tidak bisa di-parse sebagai angka", errors
+        )
     return out
 
 
@@ -74,8 +90,15 @@ def int_violations(m: np.ndarray, art: PipelineArtifacts) -> list[dict[str, Any]
     for col in art.int_columns:
         v = m[:, art.raw_columns.index(col)]
         bad = np.flatnonzero((v != np.floor(v)) | (np.abs(v) >= INT64_LIMIT))
-        out.extend({"row": int(i), "column": col, "value": float(v[i]),
-                    "error": "bukan bilangan bulat / di luar jangkauan int64"} for i in bad)
+        out.extend(
+            {
+                "row": int(i),
+                "column": col,
+                "value": float(v[i]),
+                "error": "bukan bilangan bulat / di luar jangkauan int64",
+            }
+            for i in bad
+        )
     return out
 
 
@@ -96,7 +119,9 @@ def impute(m: np.ndarray, art: PipelineArtifacts) -> tuple[np.ndarray, list[list
 
 
 def _format_category(value: float, is_int: bool) -> str:
-    return str(int(value)) if is_int and float(value).is_integer() else repr(float(value))
+    return (
+        str(int(value)) if is_int and float(value).is_integer() else repr(float(value))
+    )
 
 
 def preprocess(
@@ -110,7 +135,9 @@ def preprocess(
         first = bad[0]
         raise PipelineInputError(
             f"{len(bad)} nilai kolom int64 tidak valid (mis. baris {first['row']} "
-            f"{first['column']}={first['value']})", bad)
+            f"{first['column']}={first['value']})",
+            bad,
+        )
     # cast ke dtype config (int64 untuk kolom bulat); dihitung kembali dalam float64.
     for col in art.int_columns:
         j = art.raw_columns.index(col)
@@ -137,9 +164,10 @@ def preprocess(
         for i in range(n):
             k = lookup.get(float(values[i]))
             if k is None:
-                warnings[i].append(f"unknown_category:{col}={_format_category(values[i], is_int)}")
+                warnings[i].append(
+                    f"unknown_category:{col}={_format_category(values[i], is_int)}"
+                )
             else:
                 x[i, pos[art.ohe_feature_names[offset + k]]] = 1.0
         offset += len(cats)
     return x, warnings
-

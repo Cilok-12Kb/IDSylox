@@ -1,4 +1,5 @@
 """Skema request/response (camelCase, identik dengan Frontend/src/types)."""
+
 from __future__ import annotations
 
 from typing import Literal

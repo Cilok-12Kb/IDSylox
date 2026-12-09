@@ -1,4 +1,5 @@
 """Konfigurasi aplikasi dari environment variable (pydantic-settings)."""
+
 from __future__ import annotations
 
 import logging
@@ -19,7 +20,9 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore"
+    )
 
     app_env: Literal["dev", "prod"] = "dev"
     host: str = "127.0.0.1"
@@ -52,8 +55,12 @@ class Settings(BaseSettings):
     gemini_chat_max_tokens: int = Field(default=3000, ge=64)
     # Thinking (gemini-3.x: thinking_level). Thinking tokens ikut menghabiskan max_output_tokens.
     # "" = tidak dikirim (default model, bisa sangat boros). Diukur: docs/ASSISTANT.md bagian 13.
-    gemini_chat_thinking: Literal["", "minimal", "low", "medium", "high", "xhigh"] = "low"
-    gemini_report_thinking: Literal["", "minimal", "low", "medium", "high", "xhigh"] = "minimal"
+    gemini_chat_thinking: Literal["", "minimal", "low", "medium", "high", "xhigh"] = (
+        "low"
+    )
+    gemini_report_thinking: Literal["", "minimal", "low", "medium", "high", "xhigh"] = (
+        "minimal"
+    )
     gemini_report_temperature: float = Field(default=0.0, ge=0, le=2)
     gemini_report_max_tokens: int = Field(default=2000, ge=64)
     # Sumber data live: replay = flow dataset lewat pipeline ASLI; mock = data B1.
@@ -72,19 +79,28 @@ class Settings(BaseSettings):
                 raise ValueError("SECRET_KEY wajib diisi saat APP_ENV=prod")
             # Dev: kunci sementara; sesi login hilang setiap server restart.
             self.secret_key = secrets.token_urlsafe(48)
-            logger.warning("SECRET_KEY kosong: memakai kunci acak sementara (hanya dev)")
+            logger.warning(
+                "SECRET_KEY kosong: memakai kunci acak sementara (hanya dev)"
+            )
         if "*" in self.origins:
             raise ValueError("CORS_ORIGINS tidak boleh berisi '*'")
         if self.llm_provider == "ollama":
             parsed = urlparse(self.ollama_base_url)
-            if parsed.scheme not in {"http", "https"} or (parsed.hostname or "") not in LOCAL_HOSTS:
+            if (
+                parsed.scheme not in {"http", "https"}
+                or (parsed.hostname or "") not in LOCAL_HOSTS
+            ):
                 # LLM lokal: konteks alert tidak boleh keluar dari mesin ini.
-                raise ValueError("OLLAMA_BASE_URL harus mengarah ke 127.0.0.1 atau localhost")
+                raise ValueError(
+                    "OLLAMA_BASE_URL harus mengarah ke 127.0.0.1 atau localhost"
+                )
         return self
 
     @property
     def origins(self) -> list[str]:
-        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        return [
+            o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()
+        ]
 
     @property
     def gemini_configured(self) -> bool:
@@ -100,7 +116,9 @@ class Settings(BaseSettings):
     @property
     def llm_model(self) -> str | None:
         """Nama model provider aktif (None bila provider none / belum diisi)."""
-        name = {"ollama": self.ollama_model, "gemini": self.gemini_model}.get(self.llm_provider, "")
+        name = {"ollama": self.ollama_model, "gemini": self.gemini_model}.get(
+            self.llm_provider, ""
+        )
         return name.strip() or None
 
     @property
@@ -113,9 +131,17 @@ class Settings(BaseSettings):
     def llm_fingerprint(self) -> tuple[object, ...]:
         """Perubahan nilai ini membuat provider dibuat ulang (cache provider di app.state)."""
         return (
-            self.llm_provider, self.ollama_base_url, self.ollama_model, self.ollama_num_ctx, self.ollama_think,
-            self.ollama_keep_alive, self.ollama_timeout_sec, self.ollama_chat_max_tokens,
-            self.ollama_report_max_tokens, self.gemini_model, self.gemini_timeout_sec,
+            self.llm_provider,
+            self.ollama_base_url,
+            self.ollama_model,
+            self.ollama_num_ctx,
+            self.ollama_think,
+            self.ollama_keep_alive,
+            self.ollama_timeout_sec,
+            self.ollama_chat_max_tokens,
+            self.ollama_report_max_tokens,
+            self.gemini_model,
+            self.gemini_timeout_sec,
         )
 
     @property
@@ -141,8 +167,10 @@ class Settings(BaseSettings):
     def sqlalchemy_url(self) -> str:
         """URL sqlite relatif diubah menjadi relatif terhadap folder Backend."""
         prefix = "sqlite:///"
-        if self.database_url.startswith(prefix) and not self.database_url.startswith(prefix + "/"):
-            rel = self.database_url[len(prefix):]
+        if self.database_url.startswith(prefix) and not self.database_url.startswith(
+            prefix + "/"
+        ):
+            rel = self.database_url[len(prefix) :]
             if rel and rel != ":memory:" and not Path(rel).is_absolute():
                 return prefix + (BACKEND_DIR / rel).as_posix()
         return self.database_url

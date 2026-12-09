@@ -1,4 +1,5 @@
 """Severity alert dari app/core/severity_rules.json (docs/PIPELINE.md §7). Aturan pertama yang cocok dipakai."""
+
 from __future__ import annotations
 
 import json

@@ -1,4 +1,5 @@
 """Fixture pytest. Environment diatur SEBELUM app diimpor; tidak ada akun default di kode."""
+
 from __future__ import annotations
 
 import os
@@ -7,19 +8,23 @@ from collections.abc import Iterator
 from pathlib import Path
 
 _TMP = Path(tempfile.mkdtemp(prefix="idsylox-test-"))
-os.environ.update({
-    "APP_ENV": "dev",
-    "SECRET_KEY": "test-secret-key-not-for-production-0123456789",
-    "DATABASE_URL": f"sqlite:///{(_TMP / 'test.db').as_posix()}",
-    "CORS_ORIGINS": "http://localhost:5173",
-    "GEMINI_API_KEY": "",
-    "GEMINI_MODEL": "",
-    "REPORTS_DIR": str(_TMP / "reports"),  # PDF test TIDAK menulis ke Backend/data/reports
-    "LLM_PROVIDER": "none",
-    "GEMINI_RATE_LIMIT_PER_MIN": "50",  # test tidak boleh bergantung pada nilai di Backend/.env
-    "OLLAMA_MODEL": "",
-    "LIVE_SOURCE": "mock",  # test replay membuat ReplayStore sendiri
-})
+os.environ.update(
+    {
+        "APP_ENV": "dev",
+        "SECRET_KEY": "test-secret-key-not-for-production-0123456789",
+        "DATABASE_URL": f"sqlite:///{(_TMP / 'test.db').as_posix()}",
+        "CORS_ORIGINS": "http://localhost:5173",
+        "GEMINI_API_KEY": "",
+        "GEMINI_MODEL": "",
+        "REPORTS_DIR": str(
+            _TMP / "reports"
+        ),  # PDF test TIDAK menulis ke Backend/data/reports
+        "LLM_PROVIDER": "none",
+        "GEMINI_RATE_LIMIT_PER_MIN": "50",  # test tidak boleh bergantung pada nilai di Backend/.env
+        "OLLAMA_MODEL": "",
+        "LIVE_SOURCE": "mock",  # test replay membuat ReplayStore sendiri
+    }
+)
 
 import pytest
 from fastapi.testclient import TestClient
@@ -40,8 +45,18 @@ ANALYST = ("analyst@test.local", "analyst-password-123")
 def _users() -> None:
     init_db()
     with get_session_factory()() as db:
-        db.add(User(email=ADMIN[0], name="Test Admin", password_hash=hash_password(ADMIN[1])))
-        db.add(User(email=ANALYST[0], name="Test Analyst", password_hash=hash_password(ANALYST[1])))
+        db.add(
+            User(
+                email=ADMIN[0], name="Test Admin", password_hash=hash_password(ADMIN[1])
+            )
+        )
+        db.add(
+            User(
+                email=ANALYST[0],
+                name="Test Analyst",
+                password_hash=hash_password(ANALYST[1]),
+            )
+        )
         db.commit()
 
 
@@ -70,7 +85,11 @@ def anon() -> Iterator[TestClient]:
 
 
 def _login(c: TestClient, creds: tuple[str, str]) -> TestClient:
-    r = c.post("/api/auth/login", json={"email": creds[0], "password": creds[1], "remember": False}, headers=ORIGIN)
+    r = c.post(
+        "/api/auth/login",
+        json={"email": creds[0], "password": creds[1], "remember": False},
+        headers=ORIGIN,
+    )
     assert r.status_code == 200, r.text
     return c
 
@@ -98,4 +117,3 @@ def ai_on(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield
     app.state.llm_provider = None
     get_settings.cache_clear()
-

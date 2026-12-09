@@ -3,6 +3,7 @@
 `drop_user_role` idempoten: membuang kolom `users.role` bila masih ada. Baris user dan
 password_hash tidak disentuh (ALTER TABLE ... DROP COLUMN, SQLite >= 3.35).
 """
+
 from __future__ import annotations
 
 import logging

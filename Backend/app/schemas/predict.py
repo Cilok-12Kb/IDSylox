@@ -1,4 +1,5 @@
 """Skema /api/predict. Field RawFlow dibangun dari preprocessing_config.json (bukan di-hardcode)."""
+
 from __future__ import annotations
 
 from typing import Annotated, Any
@@ -13,7 +14,9 @@ Finite = Annotated[float, Field(allow_inf_nan=False)]
 
 def _build_raw_flow() -> type[BaseModel]:
     cfg = art.read_json("preprocessing_config.json")
-    nullable = set(cfg["imputation_median_values"])  # kolom yang diimputasi saat training: null -> NaN -> median
+    nullable = set(
+        cfg["imputation_median_values"]
+    )  # kolom yang diimputasi saat training: null -> NaN -> median
     fields: dict[str, Any] = {}
     for col in cfg["raw_feature_columns"]:
         fields[col] = (Finite | None, ...) if col in nullable else (Finite, ...)

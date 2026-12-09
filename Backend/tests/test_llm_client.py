@@ -1,4 +1,5 @@
 """GeminiClient dengan SDK google-genai dimock (tanpa jaringan): retry, auth, timeout, blocked, kebocoran key."""
+
 from __future__ import annotations
 
 import asyncio
@@ -19,8 +20,13 @@ TURNS = [ChatTurn("user", "hi")]
 
 
 def _settings(**kw: Any) -> Settings:
-    base: dict[str, Any] = {"gemini_api_key": SECRET, "gemini_model": "fake-model", "gemini_enabled": True,
-                            "gemini_timeout_sec": 0.2, "secret_key": "x" * 40}
+    base: dict[str, Any] = {
+        "gemini_api_key": SECRET,
+        "gemini_model": "fake-model",
+        "gemini_enabled": True,
+        "gemini_timeout_sec": 0.2,
+        "secret_key": "x" * 40,
+    }
     return Settings(**{**base, **kw})
 
 
@@ -32,8 +38,12 @@ def _api_error(code: int, msg: str = "boom") -> errors.APIError:
 def _resp(text: str | None, finish: str = "STOP", block: str | None = None) -> Any:
     cand = SimpleNamespace(finish_reason=SimpleNamespace(name=finish))
     fb = SimpleNamespace(block_reason=block) if block else None
-    usage = SimpleNamespace(prompt_token_count=100, candidates_token_count=20, thoughts_token_count=5)
-    return SimpleNamespace(text=text, candidates=[cand], prompt_feedback=fb, usage_metadata=usage)
+    usage = SimpleNamespace(
+        prompt_token_count=100, candidates_token_count=20, thoughts_token_count=5
+    )
+    return SimpleNamespace(
+        text=text, candidates=[cand], prompt_feedback=fb, usage_metadata=usage
+    )
 
 
 class FakeModels:
@@ -95,7 +105,11 @@ def test_5xx_retried_at_most_twice_then_upstream_error() -> None:
     c, fm, sleeps = _client([_api_error(503)] * 5)
     with pytest.raises(LLMError) as ei:
         asyncio.run(c.generate_report("s", TURNS))
-    assert ei.value.reason == "upstream_error" and fm.calls == MAX_RETRIES + 1 == 3 and len(sleeps) == 2
+    assert (
+        ei.value.reason == "upstream_error"
+        and fm.calls == MAX_RETRIES + 1 == 3
+        and len(sleeps) == 2
+    )
     assert sleeps[0] < sleeps[1]  # backoff naik
 
 
@@ -165,8 +179,14 @@ def test_stream_empty_is_blocked() -> None:
 
 def test_check_response_blocked_cases() -> None:
     assert check_response(_resp("ok")) == "ok"
-    for bad in (_resp("x", block="SAFETY"), _resp("x", finish="SAFETY"), _resp("x", finish="PROHIBITED_CONTENT"),
-                _resp("   "), _resp(None), SimpleNamespace(text="x", candidates=[], prompt_feedback=None)):
+    for bad in (
+        _resp("x", block="SAFETY"),
+        _resp("x", finish="SAFETY"),
+        _resp("x", finish="PROHIBITED_CONTENT"),
+        _resp("   "),
+        _resp(None),
+        SimpleNamespace(text="x", candidates=[], prompt_feedback=None),
+    ):
         with pytest.raises(LLMError) as ei:
             check_response(bad)
         assert ei.value.reason == "blocked"
@@ -190,7 +210,11 @@ def test_stream_reports_finish_reason_usage_and_truncation() -> None:
 
     assert asyncio.run(run()) == ["a", "b"]
     assert info.finish_reason == "MAX_TOKENS" and info.truncated is True
-    assert (info.prompt_tokens, info.output_tokens, info.thoughts_tokens) == (100, 20, 5)
+    assert (info.prompt_tokens, info.output_tokens, info.thoughts_tokens) == (
+        100,
+        20,
+        5,
+    )
     c2, _, _ = _client([[_resp("a", finish="STOP")]])
     info2 = StreamInfo()
 
@@ -224,8 +248,12 @@ def test_thinking_level_is_sent_and_empty_means_not_sent() -> None:
 
 
 def test_generation_params_come_from_settings() -> None:
-    s = _settings(gemini_chat_temperature=0.2, gemini_report_temperature=0.0,
-                  gemini_chat_max_tokens=1500, gemini_report_max_tokens=2000)
+    s = _settings(
+        gemini_chat_temperature=0.2,
+        gemini_report_temperature=0.0,
+        gemini_chat_max_tokens=1500,
+        gemini_report_max_tokens=2000,
+    )
     seen: list[Any] = []
 
     class Spy(FakeModels):
@@ -243,6 +271,8 @@ def test_generation_params_come_from_settings() -> None:
     asyncio.run(_collect(c))
     report_cfg, chat_cfg = seen
     assert report_cfg.temperature == 0.0 and report_cfg.max_output_tokens == 2000
-    assert report_cfg.response_mime_type == "application/json" and report_cfg.response_schema is not None
+    assert (
+        report_cfg.response_mime_type == "application/json"
+        and report_cfg.response_schema is not None
+    )
     assert chat_cfg.temperature == 0.2 and chat_cfg.max_output_tokens == 1500
-

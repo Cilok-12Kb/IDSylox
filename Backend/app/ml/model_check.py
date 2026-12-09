@@ -3,6 +3,7 @@
 CUDA dimatikan SEBELUM TensorFlow diimpor: inferensi hanya di CPU.
 Tidak mengubah file model/artefak apa pun; semua akses read-only.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -36,12 +37,17 @@ def runtime_versions() -> dict[str, str]:
     import tensorflow
 
     return {
-        "python": platform.python_version(), "tensorflow": tensorflow.__version__,
-        "keras": keras.__version__, "numpy": numpy.__version__, "h5py": h5py.__version__,
+        "python": platform.python_version(),
+        "tensorflow": tensorflow.__version__,
+        "keras": keras.__version__,
+        "numpy": numpy.__version__,
+        "h5py": h5py.__version__,
     }
 
 
-def compare_versions(actual: dict[str, str], expected: dict[str, str]) -> list[tuple[str, str, str, bool]]:
+def compare_versions(
+    actual: dict[str, str], expected: dict[str, str]
+) -> list[tuple[str, str, str, bool]]:
     """(nama, runtime, training, sama?). Python hanya dibandingkan minor-nya (3.12.x)."""
     rows = []
     for k in ("python", "tensorflow", "keras", "numpy"):
@@ -99,20 +105,31 @@ def parity(model: Any, root: Path) -> dict[str, Any]:
     diff = np.abs(probs - g["probs"])
     per_sample = diff.max(axis=1)
     worst = int(per_sample.argmax())
-    one = softmax(np.concatenate([np.asarray(model.predict_on_batch(x[k:k + 1])) for k in range(len(x))]))
+    one = softmax(
+        np.concatenate(
+            [np.asarray(model.predict_on_batch(x[k : k + 1])) for k in range(len(x))]
+        )
+    )
     return {
-        "n_over_1e4": int((per_sample > 1e-4).sum()), "n_over_1e3": int((per_sample > 1e-3).sum()),
-        "worst_sample": worst, "worst_class": int(diff[worst].argmax()),
-        "worst_ours": float(probs[worst].max()), "worst_golden": float(g["probs"][worst].max()),
+        "n_over_1e4": int((per_sample > 1e-4).sum()),
+        "n_over_1e3": int((per_sample > 1e-3).sum()),
+        "worst_sample": worst,
+        "worst_class": int(diff[worst].argmax()),
+        "worst_ours": float(probs[worst].max()),
+        "worst_golden": float(g["probs"][worst].max()),
         "max_abs_diff_batch1": float(np.abs(one - g["probs"]).max()),
-        "n": len(preds), "argmax_match": int((preds == g["preds"]).sum()),
+        "n": len(preds),
+        "argmax_match": int((preds == g["preds"]).sum()),
         "argmax_agreement": float((preds == g["preds"]).mean()),
-        "max_abs_diff": float(diff.max()), "mean_abs_diff": float(diff.mean()),
+        "max_abs_diff": float(diff.max()),
+        "mean_abs_diff": float(diff.mean()),
         "accuracy_vs_y_true": float((preds == g["y_true"]).mean()),
     }
 
 
-def benchmark(model: Any, root: Path, warmup: int = 5, runs: int = 100) -> dict[str, float]:
+def benchmark(
+    model: Any, root: Path, warmup: int = 5, runs: int = 100
+) -> dict[str, float]:
     """Waktu inferensi CPU (ms per panggilan) untuk batch 1 dan 64. Memakai model.predict_on_batch."""
     import numpy as np
 

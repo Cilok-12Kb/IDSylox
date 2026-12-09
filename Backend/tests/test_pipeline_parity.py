@@ -3,6 +3,7 @@
 Lapis 1 preprocess, lapis 2 citra, lapis 3 probabilitas. Toleransi TIDAK boleh dilonggarkan: bila gagal,
 cari tahap pertama yang berbeda (pesan assert menyebut kolom/piksel dan nilainya).
 """
+
 from __future__ import annotations
 
 import os
@@ -46,7 +47,9 @@ def images(art: PipelineArtifacts, x: np.ndarray) -> np.ndarray:
     return to_images(x, art)
 
 
-def test_layer1_preprocess_matches_golden(art: PipelineArtifacts, raw: pd.DataFrame, x: np.ndarray) -> None:
+def test_layer1_preprocess_matches_golden(
+    art: PipelineArtifacts, raw: pd.DataFrame, x: np.ndarray
+) -> None:
     golden = np.load(art.root / "golden_test_transformed.npz", allow_pickle=True)
     assert list(golden["feature_order"]) == art.feature_order  # urutan kolom identik
     assert (golden["test_row_index"] == raw["test_row_index"].to_numpy()).all()
@@ -54,7 +57,9 @@ def test_layer1_preprocess_matches_golden(art: PipelineArtifacts, raw: pd.DataFr
     diff = np.abs(x - golden["X"])
     if diff.max() >= 1e-6:
         r, c = np.unravel_index(diff.argmax(), diff.shape)
-        pytest.fail(f"baris {r} kolom {art.feature_order[c]}: ours={x[r, c]!r} golden={golden['X'][r, c]!r}")
+        pytest.fail(
+            f"baris {r} kolom {art.feature_order[c]}: ours={x[r, c]!r} golden={golden['X'][r, c]!r}"
+        )
     print(f"\n[parity L1] preprocess max |diff| = {diff.max():.3e}")
     assert diff.max() == 0.0
 
@@ -65,12 +70,16 @@ def test_layer2_images_identical(art: PipelineArtifacts, images: np.ndarray) -> 
     n_diff = int((images != golden).sum())
     if n_diff:
         i, r, c, ch = np.argwhere(images != golden)[0]
-        pytest.fail(f"{n_diff} nilai piksel beda; pertama: citra {i} piksel ({r},{c}) kanal {ch}: "
-                    f"ours={images[i, r, c, ch]} golden={golden[i, r, c, ch]}")
+        pytest.fail(
+            f"{n_diff} nilai piksel beda; pertama: citra {i} piksel ({r},{c}) kanal {ch}: "
+            f"ours={images[i, r, c, ch]} golden={golden[i, r, c, ch]}"
+        )
     print(f"\n[parity L2] image pixels berbeda = {n_diff}")
 
 
-def test_layer3_probabilities_match_cpu_reference(art: PipelineArtifacts, images: np.ndarray) -> None:
+def test_layer3_probabilities_match_cpu_reference(
+    art: PipelineArtifacts, images: np.ndarray
+) -> None:
     probs = CnnModel(art).predict(images)
     ref = np.load(CPU_REFERENCE, allow_pickle=False)
     assert probs.shape == ref.shape == (196, 10)

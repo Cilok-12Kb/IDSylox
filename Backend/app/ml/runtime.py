@@ -3,6 +3,7 @@
 `start()` memuat artefak (cek SHA-256), model, warm-up, dan benchmark latensi SEKALI. Idempoten:
 pemanggilan berikutnya (mis. TestClient per test) tidak memuat ulang.
 """
+
 from __future__ import annotations
 
 import logging
@@ -37,7 +38,9 @@ class Runtime:
             try:
                 art = load_pipeline_artifacts()
                 model = CnnModel(art)
-                images = np.load(art.root / "golden_test_images_uint8.npy", allow_pickle=False)
+                images = np.load(
+                    art.root / "golden_test_images_uint8.npy", allow_pickle=False
+                )
                 self.latency_ms = model.warm_up_and_benchmark(images)
                 self.pipeline = InferencePipeline(art, model)
             except Exception as exc:
@@ -47,15 +50,22 @@ class Runtime:
                     raise
                 raise ArtifactError(f"Pipeline inferensi gagal dimuat: {exc}") from exc
             self.status = "ready"
-            logger.info("model ready device=%s batch1=%.2fms batch64=%.2fms",
-                        DEVICE, self.latency_ms[1], self.latency_ms[64])
+            logger.info(
+                "model ready device=%s batch1=%.2fms batch64=%.2fms",
+                DEVICE,
+                self.latency_ms[1],
+                self.latency_ms[64],
+            )
 
     def latency(self) -> dict[str, Any] | None:
         """Latensi resmi hasil benchmark startup (median, ms). None bila belum diukur."""
         if not self.latency_ms:
             return None
-        return {"valueMs": round(self.latency_ms[1], 2), "batch64Ms": round(self.latency_ms[64], 2),
-                "device": DEVICE}
+        return {
+            "valueMs": round(self.latency_ms[1], 2),
+            "batch64Ms": round(self.latency_ms[64], 2),
+            "device": DEVICE,
+        }
 
 
 runtime = Runtime()

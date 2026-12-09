@@ -31,26 +31,40 @@ def dashboard(_: CurrentUser, s: Store) -> Json:
 
 @router.get("/flows")
 def flows(
-    _: CurrentUser, s: Store, page: Page = 1, pageSize: Size = 20,
-    predictedClass: str | None = None, search: str | None = None,
+    _: CurrentUser,
+    s: Store,
+    page: Page = 1,
+    pageSize: Size = 20,
+    predictedClass: str | None = None,
+    search: str | None = None,
 ) -> Json:
     if predictedClass and predictedClass not in s.class_names:
         raise HTTPException(status_code=422, detail="Unknown class")
     term = search.lower() if search else None
     with s.lock:
         items = [
-            f for f in s.flows
+            f
+            for f in s.flows
             if (not predictedClass or f["predictedClass"] == predictedClass)
-            and (not term or term in f"{f['srcIp']} {f['dstIp']} {f['dstPort']} {f['id']}".lower())
+            and (
+                not term
+                or term in f"{f['srcIp']} {f['dstIp']} {f['dstPort']} {f['id']}".lower()
+            )
         ]
         return paginate(items, page, pageSize)
 
 
 @router.get("/alerts")
 def alerts(
-    _: CurrentUser, s: Store, page: Page = 1, pageSize: Size = 20, ip: str | None = None,
+    _: CurrentUser,
+    s: Store,
+    page: Page = 1,
+    pageSize: Size = 20,
+    ip: str | None = None,
     sinceMs: Annotated[int | None, Query(ge=0)] = None,
-    sortBy: Literal["timestamp", "severity", "attackClass", "confidence", "status"] = "timestamp",
+    sortBy: Literal[
+        "timestamp", "severity", "attackClass", "confidence", "status"
+    ] = "timestamp",
     sortDir: Literal["asc", "desc"] = "desc",
     severity: Literal["critical", "high", "medium", "low"] | None = None,
     attackClass: str | None = None,

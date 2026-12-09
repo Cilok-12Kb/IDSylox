@@ -1,4 +1,5 @@
 """Gaya & palet PDF (tema terang, ramah cetak). Aksen gradien cyan->violet hanya di garis header."""
+
 from __future__ import annotations
 
 from reportlab.lib import colors
@@ -25,13 +26,21 @@ WARN_FG = colors.HexColor("#92400E")
 OK_FG = colors.HexColor("#166534")
 
 SEVERITY_COLORS = {  # teks gelap di atas latar terang agar terbaca saat dicetak hitam-putih
-    "critical": colors.HexColor("#B91C1C"), "high": colors.HexColor("#C2410C"),
-    "medium": colors.HexColor("#A16207"), "low": colors.HexColor("#0369A1"),
+    "critical": colors.HexColor("#B91C1C"),
+    "high": colors.HexColor("#C2410C"),
+    "medium": colors.HexColor("#A16207"),
+    "low": colors.HexColor("#0369A1"),
 }
 
 
 def _style(name: str, **kw: object) -> ParagraphStyle:
-    base: dict[str, object] = {"fontName": SANS, "fontSize": 9, "leading": 12.5, "textColor": INK, "alignment": TA_LEFT}
+    base: dict[str, object] = {
+        "fontName": SANS,
+        "fontSize": 9,
+        "leading": 12.5,
+        "textColor": INK,
+        "alignment": TA_LEFT,
+    }
     base.update(kw)
     return ParagraphStyle(name, **base)  # type: ignore[arg-type]
 
@@ -40,10 +49,21 @@ STYLES = {
     "body": _style("body"),
     "small": _style("small", fontSize=7.5, leading=10, textColor=MUTED),
     "h1": _style("h1", fontName=SANS_B, fontSize=17, leading=21),
-    "h2": _style("h2", fontName=SANS_B, fontSize=11, leading=14, spaceBefore=10, spaceAfter=4, textColor=INK, keepWithNext=1),
+    "h2": _style(
+        "h2",
+        fontName=SANS_B,
+        fontSize=11,
+        leading=14,
+        spaceBefore=10,
+        spaceAfter=4,
+        textColor=INK,
+        keepWithNext=1,
+    ),
     "label": _style("label", fontSize=7.5, leading=10, textColor=MUTED),
     "mono": _style("mono", fontName=MONO, fontSize=8, leading=11),
-    "italic": _style("italic", fontName=SANS_I, textColor=MUTED, fontSize=8, leading=11),
+    "italic": _style(
+        "italic", fontName=SANS_I, textColor=MUTED, fontSize=8, leading=11
+    ),
     "li": _style("li", leftIndent=12, bulletIndent=2, spaceAfter=2),
     "cell": _style("cell", fontSize=8.5, leading=11.5),
     "cellb": _style("cellb", fontName=SANS_B, fontSize=8.5, leading=11.5),
@@ -62,8 +82,11 @@ class GradientRule(Flowable):
         w = self.width / steps
         for i in range(steps):
             t = i / (steps - 1)
-            c = colors.Color(CYAN.red + (VIOLET.red - CYAN.red) * t, CYAN.green + (VIOLET.green - CYAN.green) * t,
-                             CYAN.blue + (VIOLET.blue - CYAN.blue) * t)
+            c = colors.Color(
+                CYAN.red + (VIOLET.red - CYAN.red) * t,
+                CYAN.green + (VIOLET.green - CYAN.green) * t,
+                CYAN.blue + (VIOLET.blue - CYAN.blue) * t,
+            )
             self.canv.setFillColor(c)
             self.canv.setStrokeColor(c)
             self.canv.setLineWidth(0.2)

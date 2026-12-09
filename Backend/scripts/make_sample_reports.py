@@ -4,6 +4,7 @@ Jalankan (dari folder Backend, venv aktif):  python scripts/make_sample_reports.
 Tidak memanggil LLM. Laporan = TEMPLATE server (build_template_report) untuk bahasa yang diminta; bagian
 server lain (citra, keandalan, timeline, evaluasi) berasal dari data replay asli.
 """
+
 from __future__ import annotations
 
 import os
@@ -13,7 +14,9 @@ from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
-os.environ.update({"LIVE_SOURCE": "replay", "REPLAY_INTERVAL_SEC": "3600", "LLM_PROVIDER": "none"})
+os.environ.update(
+    {"LIVE_SOURCE": "replay", "REPLAY_INTERVAL_SEC": "3600", "LLM_PROVIDER": "none"}
+)
 
 from app.core.config import get_settings
 from app.llm.context import build_alert_context
@@ -47,13 +50,22 @@ def main() -> None:
             assert ctx is not None and snap is not None
             reason = "local_unavailable"
             report = build_template_report(ctx, a, lang, reason)
-            meta = ReportMeta(incident_id="INC-0002", version=1, created_at=datetime.now(UTC), created_by="sample",
-                              ai_generated=False, fallback_reason=reason, language=lang)
+            meta = ReportMeta(
+                incident_id="INC-0002",
+                version=1,
+                created_at=datetime.now(UTC),
+                created_by="sample",
+                ai_generated=False,
+                fallback_reason=reason,
+                language=lang,
+            )
             pdf = render_incident_pdf(report, snap, meta)
             path = OUT / f"sample_{lang}_{tag}_{a['attackClass']}_{a['id']}.pdf"
             path.write_bytes(pdf)
-            print(f"{path.name}: {len(pdf) / 1024:.0f} KB  predicted={a['attackClass']} truth={truth[a['id']]} "
-                  f"lang={lang}")
+            print(
+                f"{path.name}: {len(pdf) / 1024:.0f} KB  predicted={a['attackClass']} truth={truth[a['id']]} "
+                f"lang={lang}"
+            )
 
 
 if __name__ == "__main__":

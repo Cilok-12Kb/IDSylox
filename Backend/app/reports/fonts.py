@@ -1,4 +1,5 @@
 """Font Inter (teks) dan JetBrains Mono (IP, port, nama fitur) + aset logo. Lisensi OFL ada di assets/fonts/."""
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -15,8 +16,11 @@ LOGO = ASSETS / "brand" / "idsylox-mark.svg"
 SANS, SANS_B, SANS_I = "Inter", "Inter-Bold", "Inter-Italic"
 MONO, MONO_B = "JetBrainsMono", "JetBrainsMono-Bold"
 _FILES = {
-    SANS: "Inter-Regular.ttf", SANS_B: "Inter-Bold.ttf", SANS_I: "Inter-Italic.ttf",
-    MONO: "JetBrainsMono-Regular.ttf", MONO_B: "JetBrainsMono-Bold.ttf",
+    SANS: "Inter-Regular.ttf",
+    SANS_B: "Inter-Bold.ttf",
+    SANS_I: "Inter-Italic.ttf",
+    MONO: "JetBrainsMono-Regular.ttf",
+    MONO_B: "JetBrainsMono-Bold.ttf",
 }
 
 

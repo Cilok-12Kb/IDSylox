@@ -2,13 +2,16 @@
 
 Timeline, severity, dan analystNotes TIDAK ada di skema LLM: ditentukan server (data nyata / severity alert).
 """
+
 from __future__ import annotations
 
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-EvidenceSource = Literal["prediction", "flow", "heuristic", "model_metrics", "pipeline_warning"]
+EvidenceSource = Literal[
+    "prediction", "flow", "heuristic", "model_metrics", "pipeline_warning"
+]
 Severity = Literal["low", "medium", "high", "critical"]
 
 

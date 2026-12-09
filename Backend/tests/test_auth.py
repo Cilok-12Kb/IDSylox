@@ -1,4 +1,5 @@
 """Test autentikasi: login, password salah, proteksi endpoint, rate limit, logout."""
+
 from __future__ import annotations
 
 import pytest
@@ -7,13 +8,31 @@ from starlette.websockets import WebSocketDisconnect
 
 from tests.conftest import ANALYST, ORIGIN
 
-PROTECTED = ["/api/auth/me", "/api/dashboard", "/api/flows", "/api/alerts", "/api/alerts/alert-0001",
-             "/api/incidents", "/api/hosts", "/api/network/topology", "/api/model", "/api/settings",
-             "/api/search?q=a", "/api/sensor/status", "/api/notifications"]
+PROTECTED = [
+    "/api/auth/me",
+    "/api/dashboard",
+    "/api/flows",
+    "/api/alerts",
+    "/api/alerts/alert-0001",
+    "/api/incidents",
+    "/api/hosts",
+    "/api/network/topology",
+    "/api/model",
+    "/api/settings",
+    "/api/search?q=a",
+    "/api/sensor/status",
+    "/api/notifications",
+]
 
 
-def _login(c: TestClient, password: str, email: str = ANALYST[0], remember: bool = False):
-    return c.post("/api/auth/login", json={"email": email, "password": password, "remember": remember}, headers=ORIGIN)
+def _login(
+    c: TestClient, password: str, email: str = ANALYST[0], remember: bool = False
+):
+    return c.post(
+        "/api/auth/login",
+        json={"email": email, "password": password, "remember": remember},
+        headers=ORIGIN,
+    )
 
 
 def test_health_open(anon: TestClient) -> None:
@@ -26,7 +45,11 @@ def test_login_success_sets_httponly_cookie(anon: TestClient) -> None:
     assert r.status_code == 200
     assert set(r.json()) == {"id", "name", "email"}
     cookie = r.headers["set-cookie"].lower()
-    assert "httponly" in cookie and "samesite=strict" in cookie and "max-age=28800" in cookie
+    assert (
+        "httponly" in cookie
+        and "samesite=strict" in cookie
+        and "max-age=28800" in cookie
+    )
     assert anon.get("/api/auth/me").json()["email"] == ANALYST[0]
 
 
@@ -55,12 +78,17 @@ def test_protected_endpoints_reject_without_cookie(anon: TestClient) -> None:
 
 def test_websocket_requires_session(anon: TestClient) -> None:
     # Handshake diterima lalu ditutup dengan 4401 (sesuai kontrak); tidak ada data yang dikirim.
-    with anon.websocket_connect("/api/ws/live", headers=ORIGIN) as ws, pytest.raises(WebSocketDisconnect) as exc:
+    with (
+        anon.websocket_connect("/api/ws/live", headers=ORIGIN) as ws,
+        pytest.raises(WebSocketDisconnect) as exc,
+    ):
         ws.receive_json()
     assert exc.value.code == 4401
 
 
-def test_websocket_streams_live_update(analyst: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_websocket_streams_live_update(
+    analyst: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import app.routers.ws as ws_mod
 
     monkeypatch.setattr(ws_mod, "_delay", lambda: 0.01)
@@ -76,4 +104,3 @@ def test_logout_is_idempotent_without_session(anon: TestClient) -> None:
 def test_logout_clears_session(analyst: TestClient) -> None:
     assert analyst.post("/api/auth/logout", headers=ORIGIN).status_code == 204
     assert analyst.get("/api/auth/me").status_code == 401
-

@@ -1,4 +1,5 @@
 """Data masukan renderer PDF. Murni data (tanpa akses store/LLM) supaya render mudah diuji."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

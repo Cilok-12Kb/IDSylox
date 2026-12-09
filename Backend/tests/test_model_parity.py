@@ -3,6 +3,7 @@
 Otomatis dilewati bila TensorFlow tidak terpasang (requirements-ml.txt). Jika model gagal dimuat
 atau paritas gagal, test GAGAL: jangan mengganti versi TF/Keras atau mengubah model.
 """
+
 from __future__ import annotations
 
 import json
@@ -41,7 +42,12 @@ def test_manifest_sha256_matches() -> None:
 
 
 def test_versions_match_training() -> None:
-    rows = {name: same for name, _a, _e, same in mc.compare_versions(mc.runtime_versions(), CFG["versions"])}
+    rows = {
+        name: same
+        for name, _a, _e, same in mc.compare_versions(
+            mc.runtime_versions(), CFG["versions"]
+        )
+    }
     assert rows["tensorflow"] and rows["keras"] and rows["numpy"]
 
 
@@ -52,7 +58,9 @@ def test_shapes_and_params() -> None:
     assert model.count_params() == CFG["architecture"]["n_params"]
 
 
-def test_parity_vs_cpu_reference(backend: tuple[np.ndarray, np.lib.npyio.NpzFile]) -> None:
+def test_parity_vs_cpu_reference(
+    backend: tuple[np.ndarray, np.lib.npyio.NpzFile],
+) -> None:
     """Backend (Windows CPU) vs acuan CPU Linux/WSL yang sama-sama float32 tanpa TF32.
 
     Sekaligus membuktikan paritas Windows CPU vs Linux CPU. Diukur: 1.542e-06 antara CPU dan GPU tanpa TF32.
@@ -67,7 +75,9 @@ def test_parity_vs_cpu_reference(backend: tuple[np.ndarray, np.lib.npyio.NpzFile
     assert max_diff < 1e-4, max_diff
 
 
-def test_parity_vs_training_golden(backend: tuple[np.ndarray, np.lib.npyio.NpzFile]) -> None:
+def test_parity_vs_training_golden(
+    backend: tuple[np.ndarray, np.lib.npyio.NpzFile],
+) -> None:
     """Backend vs golden_expected_predictions.npz: argmax 100% sama, selisih < 1e-2.
 
     Toleransi longgar disengaja: golden dibuat dari model .keras float32 yang SAMA tetapi di GPU

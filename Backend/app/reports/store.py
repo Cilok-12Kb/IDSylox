@@ -4,6 +4,7 @@ Keamanan: nama file dibuat SERVER saja (<INCIDENT_ID>_v<N>_<yyyymmddHHMMSS>.pdf)
 reportId divalidasi dengan regex ketat; path hasil resolve harus berada di dalam folder laporan (anti path traversal).
 Penulisan PDF dan index atomik (file sementara + os.replace). Satu lock per proses menjaga nomor versi.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -24,8 +25,21 @@ REPORT_ID = re.compile(r"^rpt-[0-9a-f]{12}$")
 SAFE_INCIDENT = re.compile(r"[^A-Za-z0-9-]")
 FILE_NAME = re.compile(r"^[A-Za-z0-9-]{1,32}_v\d{1,5}_\d{14}\.pdf$")
 PUBLIC_FIELDS = (
-    "reportId", "incidentId", "alertId", "version", "createdAt", "createdBy", "provider", "model", "aiGenerated",
-    "fallbackReason", "severity", "predictedClass", "sha256", "sizeBytes", "language",
+    "reportId",
+    "incidentId",
+    "alertId",
+    "version",
+    "createdAt",
+    "createdBy",
+    "provider",
+    "model",
+    "aiGenerated",
+    "fallbackReason",
+    "severity",
+    "predictedClass",
+    "sha256",
+    "sizeBytes",
+    "language",
 )
 Builder = Callable[[int, datetime], tuple[bytes, Json]]
 
@@ -61,10 +75,15 @@ class ReportStore:
             data = json.loads(self.index_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return []
-        return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
+        return (
+            [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
+        )
 
     def _save(self, items: list[Json]) -> None:
-        _atomic_write(self.index_path, json.dumps(items, ensure_ascii=False, indent=1).encode("utf-8"))
+        _atomic_write(
+            self.index_path,
+            json.dumps(items, ensure_ascii=False, indent=1).encode("utf-8"),
+        )
 
     @staticmethod
     def public(item: Json) -> Json:
@@ -75,7 +94,14 @@ class ReportStore:
         with self._lock:
             self.root.mkdir(parents=True, exist_ok=True)
             items = self._load()
-            version = 1 + max((int(i["version"]) for i in items if i.get("incidentId") == incident_id), default=0)
+            version = 1 + max(
+                (
+                    int(i["version"])
+                    for i in items
+                    if i.get("incidentId") == incident_id
+                ),
+                default=0,
+            )
             now = datetime.now(UTC)
             pdf, fields = build(version, now)
             name = f"{safe_incident_id(incident_id)}_v{version}_{now:%Y%m%d%H%M%S}.pdf"
@@ -83,9 +109,14 @@ class ReportStore:
                 raise ValueError("nama file laporan tidak valid")
             _atomic_write(self.root / name, pdf)
             item: Json = {
-                **fields, "reportId": f"rpt-{secrets.token_hex(6)}", "incidentId": incident_id, "version": version,
+                **fields,
+                "reportId": f"rpt-{secrets.token_hex(6)}",
+                "incidentId": incident_id,
+                "version": version,
                 "createdAt": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
-                "sha256": hashlib.sha256(pdf).hexdigest(), "sizeBytes": len(pdf), "file": name,
+                "sha256": hashlib.sha256(pdf).hexdigest(),
+                "sizeBytes": len(pdf),
+                "file": name,
             }
             items.append(item)
             self._save(items)
@@ -104,16 +135,28 @@ class ReportStore:
         path = (self.root / name).resolve()
         return path if path.parent == self.root.resolve() and path.is_file() else None
 
-    def list(self, *, search: str = "", severity: str = "", cls: str = "", ai: bool | None = None,
-             incident_id: str = "") -> list[Json]:
+    def list(
+        self,
+        *,
+        search: str = "",
+        severity: str = "",
+        cls: str = "",
+        ai: bool | None = None,
+        incident_id: str = "",
+    ) -> list[Json]:
         term = search.strip().lower()
         out = []
-        for i in sorted(self._load(), key=lambda x: str(x.get("createdAt", "")), reverse=True):
+        for i in sorted(
+            self._load(), key=lambda x: str(x.get("createdAt", "")), reverse=True
+        ):
             hay = f"{i.get('reportId')} {i.get('incidentId')} {i.get('alertId')} {i.get('predictedClass')}".lower()
-            if ((not term or term in hay) and (not severity or i.get("severity") == severity)
-                    and (not cls or i.get("predictedClass") == cls)
-                    and (ai is None or bool(i.get("aiGenerated")) == ai)
-                    and (not incident_id or i.get("incidentId") == incident_id)):
+            if (
+                (not term or term in hay)
+                and (not severity or i.get("severity") == severity)
+                and (not cls or i.get("predictedClass") == cls)
+                and (ai is None or bool(i.get("aiGenerated")) == ai)
+                and (not incident_id or i.get("incidentId") == incident_id)
+            ):
                 out.append(self.public(i))
         return out
 

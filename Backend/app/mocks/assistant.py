@@ -1,4 +1,5 @@
 """Asisten mock (port dari Frontend/src/mocks/assistantReply.ts). Tidak memanggil LLM; tidak mengeksekusi aksi."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -43,14 +44,21 @@ def _pct(n: float) -> str:
 
 def full_report(a: Json) -> str:
     t = template_for(a)
-    return "\n".join([
-        f"# Incident Report: {a['attackClass']} dari {a['srcIp']}\n",
-        _section("Ringkasan", f"Alert `{a['id']}` diklasifikasikan **{a['attackClass']}** (severity **{a['severity']}**) dengan confidence **{_pct(a['confidence'])}**. {t['summary']}"),
-        _section("Kemungkinan Dampak", "\n".join(f"- {x}" for x in t["impact"])),
-        _section("Indikator (IOC)", "\n".join(f"- {x}" for x in t["iocs"])),
-        _section("Langkah Mitigasi", f"{_steps_md(t['steps'])}\n{APPROVAL}"),
-        _section("Rekomendasi Lanjutan", "\n".join(f"- {x}" for x in t["followups"])),
-    ])
+    return "\n".join(
+        [
+            f"# Incident Report: {a['attackClass']} dari {a['srcIp']}\n",
+            _section(
+                "Ringkasan",
+                f"Alert `{a['id']}` diklasifikasikan **{a['attackClass']}** (severity **{a['severity']}**) dengan confidence **{_pct(a['confidence'])}**. {t['summary']}",
+            ),
+            _section("Kemungkinan Dampak", "\n".join(f"- {x}" for x in t["impact"])),
+            _section("Indikator (IOC)", "\n".join(f"- {x}" for x in t["iocs"])),
+            _section("Langkah Mitigasi", f"{_steps_md(t['steps'])}\n{APPROVAL}"),
+            _section(
+                "Rekomendasi Lanjutan", "\n".join(f"- {x}" for x in t["followups"])
+            ),
+        ]
+    )
 
 
 def _body(intent: str, a: Json | None, text: str) -> str:
@@ -63,7 +71,11 @@ def _body(intent: str, a: Json | None, text: str) -> str:
         return _section("Langkah Mitigasi", f"{_steps_md(t['steps'])}\n{APPROVAL}")
     if intent == "false_positive":
         low = a["confidence"] < 0.8
-        verdict = "relatif rendah, **kemungkinan false positive cukup besar**." if low else "tinggi, false positive **kurang mungkin**."
+        verdict = (
+            "relatif rendah, **kemungkinan false positive cukup besar**."
+            if low
+            else "tinggi, false positive **kurang mungkin**."
+        )
         return _section(
             "Penilaian False Positive",
             f"Confidence model **{_pct(a['confidence'])}** — {verdict}\n\n- {t['fp']}\n- Cek apakah `{a['srcIp']}` adalah aset yang dikenal.\n- Bandingkan dengan probabilitas kelas lain di detail alert.\n\nBila terbukti salah, ubah status menjadi *False Positive*.",

@@ -1,4 +1,5 @@
 """Hosts, network, search, sensor, notifikasi, settings, assistant (mock) dan halaman Model (asli)."""
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -63,35 +64,49 @@ def search(_: CurrentUser, s: Store, q: str = "") -> Json:
         ]
         return {
             "alerts": [
-                a for a in s.alerts
-                if term in f"{a['id']} {a['srcIp']} {a['dstIp']} {a['attackClass']} {a['dstPort']}".lower()
+                a
+                for a in s.alerts
+                if term
+                in f"{a['id']} {a['srcIp']} {a['dstIp']} {a['attackClass']} {a['dstPort']}".lower()
             ][:6],
             "incidents": [
-                i for i in s.incidents if term in f"{i['id']} {i['title']} {i['attackClass']}".lower()
+                i
+                for i in s.incidents
+                if term in f"{i['id']} {i['title']} {i['attackClass']}".lower()
             ][:4],
             "ips": sorted(ips, key=lambda x: -x["alerts"])[:5],
         }
 
 
 def _settings_out(s: Store, cfg: Settings) -> Json:
-    return {**s.settings, "notifications": dict(s.settings["notifications"]),
-            "geminiKeyConfigured": bool(cfg.gemini_api_key)}
+    return {
+        **s.settings,
+        "notifications": dict(s.settings["notifications"]),
+        "geminiKeyConfigured": bool(cfg.gemini_api_key),
+    }
 
 
 @router.get("/settings", tags=["settings"])
-def get_app_settings(_: CurrentUser, s: Store, cfg: Annotated[Settings, Depends(get_settings)]) -> Json:
+def get_app_settings(
+    _: CurrentUser, s: Store, cfg: Annotated[Settings, Depends(get_settings)]
+) -> Json:
     return {"settings": _settings_out(s, cfg), "interfaces": INTERFACE_OPTIONS}
 
 
 @router.put("/settings", tags=["settings"])
 def put_app_settings(
-    body: SettingsUpdate, user: CurrentUser, confirm: ConfirmHeader, s: Store,
+    body: SettingsUpdate,
+    user: CurrentUser,
+    confirm: ConfirmHeader,
+    s: Store,
     cfg: Annotated[Settings, Depends(get_settings)],
 ) -> Json:
     confirm_password(user, confirm, "settings.update", "settings")
     audit(user.id, "settings.update", "settings", "ok")
     with s.lock:
-        data = body.model_dump(exclude_none=True, exclude={"geminiApiKey"})  # key hanya dari env di B1
+        data = body.model_dump(
+            exclude_none=True, exclude={"geminiApiKey"}
+        )  # key hanya dari env di B1
         s.settings.update(data)
         return _settings_out(s, cfg)
 
@@ -102,4 +117,6 @@ def model(_: CurrentUser) -> Json:
     try:
         return build_model_info()
     except (ArtifactError, KeyError, OSError) as exc:
-        raise HTTPException(status_code=503, detail=f"Model artifacts unavailable: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Model artifacts unavailable: {exc}"
+        ) from exc

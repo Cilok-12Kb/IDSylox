@@ -4,6 +4,7 @@ Citra dibuat dengan `app.ml.image.to_images` (pixel_source_index + LUT viridis; 
 diperbesar nearest-neighbour oleh kode ini (setiap piksel = kotak persegi bulat). Tidak ada smoothing dan
 tidak ada overlay di atas piksel; zona penting digambar sebagai bingkai di LUAR citra.
 """
+
 from __future__ import annotations
 
 import json
@@ -20,7 +21,9 @@ from reportlab.platypus import Flowable
 from app.reports.fonts import SANS
 from app.reports.model import ImageSpec
 
-SCALE = 5  # 36 * 5 = 180 pt (±180 px sesuai spesifikasi), kelipatan bulat -> piksel tajam
+SCALE = (
+    5  # 36 * 5 = 180 pt (±180 px sesuai spesifikasi), kelipatan bulat -> piksel tajam
+)
 UPSCALE = 8  # resolusi bitmap tertanam: 36 * 8 = 288 px per sisi (nearest-neighbour)
 
 
@@ -28,14 +31,22 @@ UPSCALE = 8  # resolusi bitmap tertanam: 36 * 8 = 288 px per sisi (nearest-neigh
 def load_image_spec(root: str) -> ImageSpec:
     """Baca image_config.json + LUT dari artefak (bukan hardcode)."""
     base = Path(root)
-    cfg: dict[str, Any] = json.loads((base / "image_config.json").read_text(encoding="utf-8"))
+    cfg: dict[str, Any] = json.loads(
+        (base / "image_config.json").read_text(encoding="utf-8")
+    )
     lut = np.load(base / cfg["colormap_lut_file"], allow_pickle=False)
     return ImageSpec(
-        rows=int(cfg["img_rows"]), cols=int(cfg["img_cols"]), colormap=str(cfg["colormap"]),
-        n_features=int(cfg["n_features"]), block_size=int(cfg["block_size"]),
-        zone_grid=int(cfg["important_zone_grid_size"]), zone_pixels=int(cfg["important_zone_pixels"]),
-        n_important=int(cfg["n_important_features"]), n_regular=int(cfg["n_regular_features"]),
-        n_padding=int(cfg["n_padding_pixels"]), lut=lut,
+        rows=int(cfg["img_rows"]),
+        cols=int(cfg["img_cols"]),
+        colormap=str(cfg["colormap"]),
+        n_features=int(cfg["n_features"]),
+        block_size=int(cfg["block_size"]),
+        zone_grid=int(cfg["important_zone_grid_size"]),
+        zone_pixels=int(cfg["important_zone_pixels"]),
+        n_important=int(cfg["n_important_features"]),
+        n_regular=int(cfg["n_regular_features"]),
+        n_padding=int(cfg["n_padding_pixels"]),
+        lut=lut,
     )
 
 
@@ -44,7 +55,6 @@ def render_alert_image(features: np.ndarray, art: Any) -> np.ndarray:
     from app.ml.image import to_images
 
     return to_images(np.asarray(features, dtype=np.float32).reshape(1, -1), art)[0]
-
 
 
 MARGIN = 14  # ruang di LUAR citra (kiri & atas) untuk kurung zona penting; piksel tidak pernah tertutup
@@ -57,7 +67,13 @@ class PixelImage(Flowable):
     (rentang x 0..24) dan margin kiri (rentang y 0..24) dengan label; tidak ada garis di atas piksel.
     """
 
-    def __init__(self, rgb: np.ndarray, spec: ImageSpec, bracket_label: str = "", scale: float = SCALE) -> None:
+    def __init__(
+        self,
+        rgb: np.ndarray,
+        spec: ImageSpec,
+        bracket_label: str = "",
+        scale: float = SCALE,
+    ) -> None:
         super().__init__()
         self.rgb, self.spec, self.scale, self.label = rgb, spec, scale, bracket_label
         self.img_w, self.img_h = spec.cols * scale, spec.rows * scale
@@ -66,10 +82,19 @@ class PixelImage(Flowable):
     def draw(self) -> None:
         c, s = self.canv, self.scale
         c.saveState()
-        ox, oy = MARGIN, 0  # citra di kanan-bawah; margin kiri & atas kosong untuk kurung
-        big = Image.fromarray(np.ascontiguousarray(self.rgb, dtype=np.uint8), "RGB").resize(
-            (self.rgb.shape[1] * UPSCALE, self.rgb.shape[0] * UPSCALE), Image.Resampling.NEAREST)
-        c.drawImage(ImageReader(big), ox, oy, width=self.img_w, height=self.img_h, mask=None)
+        ox, oy = (
+            MARGIN,
+            0,
+        )  # citra di kanan-bawah; margin kiri & atas kosong untuk kurung
+        big = Image.fromarray(
+            np.ascontiguousarray(self.rgb, dtype=np.uint8), "RGB"
+        ).resize(
+            (self.rgb.shape[1] * UPSCALE, self.rgb.shape[0] * UPSCALE),
+            Image.Resampling.NEAREST,
+        )
+        c.drawImage(
+            ImageReader(big), ox, oy, width=self.img_w, height=self.img_h, mask=None
+        )
         zone = self.spec.zone_pixels * s
         c.setStrokeColor(colors.HexColor("#0891B2"))
         c.setFillColor(colors.HexColor("#0E7490"))
@@ -78,7 +103,9 @@ class PixelImage(Flowable):
         c.line(ox, top, ox + zone, top)
         c.line(ox, top, ox, top - 3)
         c.line(ox + zone, top, ox + zone, top - 3)
-        left = ox - 5  # kurung kiri: di kiri tepi citra, tepat di rentang y zona (atas citra)
+        left = (
+            ox - 5
+        )  # kurung kiri: di kiri tepi citra, tepat di rentang y zona (atas citra)
         c.line(left, self.img_h, left, self.img_h - zone)
         c.line(left, self.img_h, left + 3, self.img_h)
         c.line(left, self.img_h - zone, left + 3, self.img_h - zone)
@@ -91,7 +118,13 @@ class PixelImage(Flowable):
 class ColorScale(Flowable):
     """Skala warna viridis 0 -> 1 (dari LUT artefak) dengan label ujung."""
 
-    def __init__(self, lut: np.ndarray, width: float = 120, height: float = 8, label: str = "value") -> None:
+    def __init__(
+        self,
+        lut: np.ndarray,
+        width: float = 120,
+        height: float = 8,
+        label: str = "value",
+    ) -> None:
         super().__init__()
         self.lut, self.width, self.height, self.label = lut, width, height, label
 
@@ -109,4 +142,3 @@ class ColorScale(Flowable):
         c.drawString(0, -8, "0")
         c.drawRightString(self.width, -8, "1")
         c.drawCentredString(self.width / 2, -8, self.label)
-

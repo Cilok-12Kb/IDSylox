@@ -3,6 +3,7 @@
 Verifikasi API: docs/ASSISTANT.md bagian 1.1. Key hanya dibaca dari Settings; tidak pernah dilog.
 Pesan error SDK TIDAK diteruskan (hanya `reason` tetap), karena bisa memuat detail upstream.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -26,7 +27,12 @@ T = TypeVar("T")
 
 MAX_RETRIES = 2
 BACKOFF_SEC = (1.0, 2.0)  # + jitter
-TRANSIENT_CODES = {500, 502, 503, 504}  # 429 (kuota) TIDAK di-retry: tidak akan pulih dalam hitungan detik
+TRANSIENT_CODES = {
+    500,
+    502,
+    503,
+    504,
+}  # 429 (kuota) TIDAK di-retry: tidak akan pulih dalam hitungan detik
 OK_FINISH = {None, "STOP", "FINISH_REASON_UNSPECIFIED"}
 # Tidak ada tools yang dipakai: matikan Automatic Function Calling (types.AutomaticFunctionCallingConfig.disable).
 _NO_AFC = types.AutomaticFunctionCallingConfig(disable=True)
@@ -38,7 +44,11 @@ def retry_delay_sec(exc: errors.APIError) -> float | None:
     details = getattr(exc, "details", None)
     body = details.get("error", details) if isinstance(details, dict) else {}
     for item in (body.get("details") or []) if isinstance(body, dict) else []:
-        m = _DELAY.match(str(item.get("retryDelay", ""))) if isinstance(item, dict) else None
+        m = (
+            _DELAY.match(str(item.get("retryDelay", "")))
+            if isinstance(item, dict)
+            else None
+        )
         if m:
             return float(m.group(1))
     return None
@@ -63,7 +73,13 @@ def classify(exc: BaseException) -> tuple[str, bool]:
     if "timeout" in type(exc).__name__.lower():
         return "timeout", True
     mod = type(exc).__module__.split(".")[0]
-    if isinstance(exc, OSError) or mod in {"httpx", "httpx2", "httpcore", "httpcore2", "aiohttp"}:
+    if isinstance(exc, OSError) or mod in {
+        "httpx",
+        "httpx2",
+        "httpcore",
+        "httpcore2",
+        "aiohttp",
+    }:
         return "upstream_error", True
     return "upstream_error", False
 
@@ -85,15 +101,20 @@ def check_response(resp: types.GenerateContentResponse) -> str:
 class GeminiClient:
     """Implementasi LLMProvider dengan google-genai. Client SDK dibuat malas, satu per instance."""
 
-    def __init__(self, settings: Settings,
-                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
         self.name, self.is_local, self.max_history_turns = "gemini", False, 10
         self.system_prompt = SYSTEM_PROMPT
         self.model = settings.gemini_model
         self._s = settings
         self._sleep = sleep
         self._client: genai.Client | None = None
-        self._cooldown_until = 0.0  # monotonic; selama ini TIDAK memanggil API (kuota habis)
+        self._cooldown_until = (
+            0.0  # monotonic; selama ini TIDAK memanggil API (kuota habis)
+        )
         self._day = time.strftime("%Y-%m-%d")
         self._day_count = 0
 
@@ -122,26 +143,44 @@ class GeminiClient:
         if self._client is None:
             self._client = genai.Client(
                 api_key=self._s.gemini_api_key,
-                http_options=types.HttpOptions(timeout=int(self._s.gemini_timeout_sec * 1000)),  # ms
+                http_options=types.HttpOptions(
+                    timeout=int(self._s.gemini_timeout_sec * 1000)
+                ),  # ms
             )
         return self._client.aio.models
 
     @staticmethod
     def _contents(turns: list[ChatTurn]) -> list[types.Content]:
-        return [types.Content(role=t.role, parts=[types.Part.from_text(text=t.text)]) for t in turns]
+        return [
+            types.Content(role=t.role, parts=[types.Part.from_text(text=t.text)])
+            for t in turns
+        ]
 
     async def _backoff(self, attempt: int) -> None:
-        await self._sleep(BACKOFF_SEC[min(attempt, len(BACKOFF_SEC) - 1)] + random.uniform(0, 0.25))
+        await self._sleep(
+            BACKOFF_SEC[min(attempt, len(BACKOFF_SEC) - 1)] + random.uniform(0, 0.25)
+        )
 
-    def _log_failure(self, kind: str, exc: BaseException, reason: str, retryable: bool, attempt: int) -> None:
+    def _log_failure(
+        self, kind: str, exc: BaseException, reason: str, retryable: bool, attempt: int
+    ) -> None:
         # Hanya metadata. str(exc) TIDAK dilog (bisa memuat detail upstream).
-        logger.warning("gemini %s gagal reason=%s retryable=%s attempt=%d type=%s code=%s", kind, reason,
-                       retryable, attempt + 1, type(exc).__name__, getattr(exc, "code", None))
+        logger.warning(
+            "gemini %s gagal reason=%s retryable=%s attempt=%d type=%s code=%s",
+            kind,
+            reason,
+            retryable,
+            attempt + 1,
+            type(exc).__name__,
+            getattr(exc, "code", None),
+        )
 
     def _fail(self, exc: BaseException, reason: str) -> LLMError:
         if reason == "quota":
             wait = self._enter_cooldown(exc)
-            logger.warning("gemini kuota habis: cooldown %.0f dtk (tanpa memanggil API)", wait)
+            logger.warning(
+                "gemini kuota habis: cooldown %.0f dtk (tanpa memanggil API)", wait
+            )
             return LLMError("quota", retry_after=wait)
         return LLMError(reason)
 
@@ -167,25 +206,33 @@ class GeminiClient:
 
     async def generate_report(self, system: str, turns: list[ChatTurn]) -> str:
         cfg = types.GenerateContentConfig(
-            system_instruction=system, temperature=self._s.gemini_report_temperature,
+            system_instruction=system,
+            temperature=self._s.gemini_report_temperature,
             max_output_tokens=self._s.gemini_report_max_tokens,
-            response_mime_type="application/json", response_schema=LLMReport,
+            response_mime_type="application/json",
+            response_schema=LLMReport,
             thinking_config=self._thinking(self._s.gemini_report_thinking),
             automatic_function_calling=_NO_AFC,
         )
 
         async def call() -> str:
             resp = await asyncio.wait_for(
-                self._models().generate_content(model=self.model, contents=self._contents(turns), config=cfg),
+                self._models().generate_content(
+                    model=self.model, contents=self._contents(turns), config=cfg
+                ),
                 self._s.gemini_timeout_sec,
             )
             return check_response(resp)
 
         return await self._retry(call)
 
-    async def _open_stream(self, cfg: types.GenerateContentConfig, turns: list[ChatTurn]) -> AsyncIterator[Any]:
+    async def _open_stream(
+        self, cfg: types.GenerateContentConfig, turns: list[ChatTurn]
+    ) -> AsyncIterator[Any]:
         stream = await asyncio.wait_for(
-            self._models().generate_content_stream(model=self.model, contents=self._contents(turns), config=cfg),
+            self._models().generate_content_stream(
+                model=self.model, contents=self._contents(turns), config=cfg
+            ),
             self._s.gemini_timeout_sec,
         )
         return stream.__aiter__()  # type: ignore[no-any-return]
@@ -194,7 +241,8 @@ class GeminiClient:
         self, system: str, turns: list[ChatTurn], info: StreamInfo | None = None
     ) -> AsyncIterator[str]:
         cfg = types.GenerateContentConfig(
-            system_instruction=system, temperature=self._s.gemini_chat_temperature,
+            system_instruction=system,
+            temperature=self._s.gemini_chat_temperature,
             max_output_tokens=self._s.gemini_chat_max_tokens,
             thinking_config=self._thinking(self._s.gemini_chat_thinking),
             automatic_function_calling=_NO_AFC,
@@ -209,7 +257,9 @@ class GeminiClient:
                 last_finish: str | None = None
                 while True:
                     try:  # batas waktu per chunk, bukan untuk seluruh stream
-                        chunk = await asyncio.wait_for(it.__anext__(), self._s.gemini_timeout_sec)
+                        chunk = await asyncio.wait_for(
+                            it.__anext__(), self._s.gemini_timeout_sec
+                        )
                     except StopAsyncIteration:
                         break
                     pf = chunk.prompt_feedback
@@ -231,11 +281,21 @@ class GeminiClient:
                         yield text
                 info.finish_reason = last_finish
                 # Metadata saja (BUKAN isi teks): dipakai untuk membandingkan server vs UI.
-                logger.info("gemini stream selesai model=%s finish=%s deltas=%d chars=%d prompt=%s output=%s "
-                            "thoughts=%s", self.model, last_finish, n_deltas, n_chars, info.prompt_tokens,
-                            info.output_tokens, info.thoughts_tokens)
+                logger.info(
+                    "gemini stream selesai model=%s finish=%s deltas=%d chars=%d prompt=%s output=%s "
+                    "thoughts=%s",
+                    self.model,
+                    last_finish,
+                    n_deltas,
+                    n_chars,
+                    info.prompt_tokens,
+                    info.output_tokens,
+                    info.thoughts_tokens,
+                )
                 # MAX_TOKENS setelah ada delta = terpotong normal; selain STOP = diblokir/abnormal.
-                bad_finish = last_finish not in OK_FINISH and last_finish != "MAX_TOKENS"
+                bad_finish = (
+                    last_finish not in OK_FINISH and last_finish != "MAX_TOKENS"
+                )
                 if not yielded or bad_finish:
                     raise LLMError("blocked")
                 return
@@ -248,4 +308,3 @@ class GeminiClient:
                 if yielded or not retryable or attempt >= MAX_RETRIES:
                     raise self._fail(exc, reason) from None
                 await self._backoff(attempt)
-

@@ -1,4 +1,5 @@
 """Endpoint autentikasi: login, logout, me."""
+
 from __future__ import annotations
 
 import logging
@@ -57,8 +58,13 @@ def login(
         raise HTTPException(status_code=401, detail=GENERIC_ERROR)
     token = create_token(user.id, settings.secret_key, body.remember)
     response.set_cookie(
-        COOKIE_NAME, token, max_age=int(session_lifetime(body.remember).total_seconds()),
-        httponly=True, samesite="strict", secure=settings.is_prod, path="/",
+        COOKIE_NAME,
+        token,
+        max_age=int(session_lifetime(body.remember).total_seconds()),
+        httponly=True,
+        samesite="strict",
+        secure=settings.is_prod,
+        path="/",
     )
     logger.info("login ok user=%s", user.id)
     return _user_out(user)
@@ -68,7 +74,9 @@ def login(
 def logout(settings: Annotated[Settings, Depends(get_settings)]) -> Response:
     """Idempoten: tidak butuh sesi, selalu 204 dan menghapus cookie."""
     resp = Response(status_code=204)
-    resp.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="strict", secure=settings.is_prod)
+    resp.delete_cookie(
+        COOKIE_NAME, path="/", httponly=True, samesite="strict", secure=settings.is_prod
+    )
     return resp
 
 

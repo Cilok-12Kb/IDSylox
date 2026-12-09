@@ -1,4 +1,5 @@
 """Model CNN (.keras): dimuat sekali, CPU saja, inferensi thread-safe dan tidak memblokir event loop."""
+
 from __future__ import annotations
 
 import asyncio
@@ -39,13 +40,18 @@ class CnnModel:
     def __init__(self, art: PipelineArtifacts) -> None:
         try:
             import keras
+
             keras.config.disable_interactive_logging()
             self._model: Any = keras.models.load_model(art.model_path, compile=False)
         except Exception as exc:
-            raise ArtifactError(f"Gagal memuat model {art.model_path.name}: {exc}") from exc
+            raise ArtifactError(
+                f"Gagal memuat model {art.model_path.name}: {exc}"
+            ) from exc
         expected = tuple(art.model_cfg["input_shape"])
         if tuple(self._model.input_shape[1:]) != expected:
-            raise ArtifactError(f"input_shape model {self._model.input_shape} != {expected}")
+            raise ArtifactError(
+                f"input_shape model {self._model.input_shape} != {expected}"
+            )
         self._lock = threading.Lock()
         self.latency_ms: dict[int, float] = {}
 
@@ -55,7 +61,9 @@ class CnnModel:
         parts: list[np.ndarray] = []
         with self._lock:
             for s in range(0, len(x), batch_size):
-                parts.append(np.asarray(self._model.predict_on_batch(x[s:s + batch_size])))
+                parts.append(
+                    np.asarray(self._model.predict_on_batch(x[s : s + batch_size]))
+                )
         logits = np.concatenate(parts, axis=0)
         if not np.isfinite(logits).all():
             raise RuntimeError("logit model tidak finite")
@@ -64,7 +72,9 @@ class CnnModel:
     async def apredict(self, images_uint8: np.ndarray) -> np.ndarray:
         return await asyncio.to_thread(self.predict, images_uint8)
 
-    def warm_up_and_benchmark(self, images_uint8: np.ndarray, runs: int = 20) -> dict[int, float]:
+    def warm_up_and_benchmark(
+        self, images_uint8: np.ndarray, runs: int = 20
+    ) -> dict[int, float]:
         """Warm-up lalu ukur median latensi CPU (ms) untuk batch 1 dan 64 (inferensi saja)."""
         for bs in (1, 64):
             x = normalize_images(images_uint8[np.arange(bs) % len(images_uint8)])
@@ -76,6 +86,9 @@ class CnnModel:
                 self._model.predict_on_batch(x)
                 times.append((time.perf_counter() - t0) * 1000)
             self.latency_ms[bs] = float(np.median(times))
-        logger.info("latency backend-cpu batch1=%.2fms batch64=%.2fms",
-                    self.latency_ms[1], self.latency_ms[64])
+        logger.info(
+            "latency backend-cpu batch1=%.2fms batch64=%.2fms",
+            self.latency_ms[1],
+            self.latency_ms[64],
+        )
         return self.latency_ms

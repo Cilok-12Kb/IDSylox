@@ -3,6 +3,7 @@
 Jalankan:  python scripts/check_model.py (dari folder Backend, dengan venv aktif)
 Tidak mengubah file di models/. Jika load/paritas GAGAL: versi TF/Keras TIDAK diganti; error dicatat.
 """
+
 from __future__ import annotations
 
 import json
@@ -12,7 +13,9 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-os.environ["CUDA_VISIBLE_DEVICES"] = "-1"  # sebelum TensorFlow diimpor\nif hasattr(sys.stdout, "reconfigure"):\n    sys.stdout.reconfigure(encoding="utf-8")  # konsol Windows (cp1252) tidak bisa mencetak tanda panah
+os.environ["CUDA_VISIBLE_DEVICES"] = (
+    "-1"  # sebelum TensorFlow diimpor\nif hasattr(sys.stdout, "reconfigure"):\n    sys.stdout.reconfigure(encoding="utf-8")  # konsol Windows (cp1252) tidak bisa mencetak tanda panah
+)
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
@@ -33,7 +36,9 @@ def main() -> int:
         lines.append(s)
 
     out("# MODEL_INFO — hasil verifikasi model & artefak")
-    out(f"\nDibuat: {datetime.now().isoformat(timespec='seconds')} · Platform: {mc.platform.platform()} · CPU saja (CUDA_VISIBLE_DEVICES=-1)")
+    out(
+        f"\nDibuat: {datetime.now().isoformat(timespec='seconds')} · Platform: {mc.platform.platform()} · CPU saja (CUDA_VISIBLE_DEVICES=-1)"
+    )
     out("\nRepresentasi input: **adaptive-resolution flow-as-image** (36×36×3).")
 
     # 1. versi
@@ -49,7 +54,9 @@ def main() -> int:
     # 2. manifest
     out("\n## 2. Integritas artefak (SHA-256 vs manifest.json)")
     problems = mc.verify_manifest(ROOT)
-    n_files = len(json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["files"])
+    n_files = len(
+        json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["files"]
+    )
     if problems:
         ok = False
         out(f"\n**GAGAL** — {len(problems)} dari {n_files} file bermasalah:")
@@ -68,7 +75,9 @@ def main() -> int:
         ok = False
         out(f"\n**GAGAL memuat model**: `{type(exc).__name__}: {exc}`")
         out("\n```\n" + traceback.format_exc() + "\n```")
-        out("\nTidak ada perubahan versi TF/Keras, file model, maupun arsitektur. Laporkan ke pemilik proyek.")
+        out(
+            "\nTidak ada perubahan versi TF/Keras, file model, maupun arsitektur. Laporkan ke pemilik proyek."
+        )
 
     if model is not None:
         out("\n## 4. Shape & parameter vs model_config.json")
@@ -88,12 +97,23 @@ def main() -> int:
 
         # 5. paritas
         out("\n## 5. Uji paritas")
-        out("\nPreprocessing: `float32 / 255.0` lalu `(x - 0.5) / 0.5`; prediksi -> softmax. Sama dengan `tests/test_model_parity.py`.")
+        out(
+            "\nPreprocessing: `float32 / 255.0` lalu `(x - 0.5) / 0.5`; prediksi -> softmax. Sama dengan `tests/test_model_parity.py`."
+        )
         import numpy as np
 
         g = np.load(ROOT / "golden_expected_predictions.npz", allow_pickle=False)
-        probs = mc.softmax(np.asarray(model.predict(mc.preprocess_images(g["images_uint8"]), batch_size=64, verbose=0)))
-        ref = np.load(BACKEND / "tests" / "fixtures" / "golden_probs_cpu_reference.npy", allow_pickle=False)
+        probs = mc.softmax(
+            np.asarray(
+                model.predict(
+                    mc.preprocess_images(g["images_uint8"]), batch_size=64, verbose=0
+                )
+            )
+        )
+        ref = np.load(
+            BACKEND / "tests" / "fixtures" / "golden_probs_cpu_reference.npy",
+            allow_pickle=False,
+        )
         d_ref = float(np.abs(probs - ref).max())
         d_gold = float(np.abs(probs - g["probs"]).max())
         a_ref = int((probs.argmax(1) == ref.argmax(1)).sum())
@@ -102,9 +122,15 @@ def main() -> int:
         ok1 = a_ref == n and d_ref < 1e-4
         ok2 = a_gold == n and d_gold < 1e-2
         ok &= ok1 and ok2
-        out("\n| Uji | Acuan | Argmax sama | max abs selisih | Batas | Status |\n|---|---|---|---|---|---|")
-        out(f"| 1. `test_parity_vs_cpu_reference` | `golden_probs_cpu_reference.npy` (CPU Linux/WSL, float32) | {a_ref}/{n} | {d_ref:.3e} | < 1e-4 | {'LULUS' if ok1 else '**GAGAL**'} |")
-        out(f"| 2. `test_parity_vs_training_golden` | `golden_expected_predictions.npz` (GPU, TF32) | {a_gold}/{n} | {d_gold:.3e} | < 1e-2 | {'LULUS' if ok2 else '**GAGAL**'} |")
+        out(
+            "\n| Uji | Acuan | Argmax sama | max abs selisih | Batas | Status |\n|---|---|---|---|---|---|"
+        )
+        out(
+            f"| 1. `test_parity_vs_cpu_reference` | `golden_probs_cpu_reference.npy` (CPU Linux/WSL, float32) | {a_ref}/{n} | {d_ref:.3e} | < 1e-4 | {'LULUS' if ok1 else '**GAGAL**'} |"
+        )
+        out(
+            f"| 2. `test_parity_vs_training_golden` | `golden_expected_predictions.npz` (GPU, TF32) | {a_gold}/{n} | {d_gold:.3e} | < 1e-2 | {'LULUS' if ok2 else '**GAGAL**'} |"
+        )
         out("\nUji 1 sekaligus membuktikan paritas Windows CPU vs Linux CPU.")
         out("\n### Penyebab selisih ~3.6e-3 terhadap golden: TF32 di GPU")
         out(
@@ -120,20 +146,37 @@ def main() -> int:
             f"(Untuk model_config.json: `max_abs_prob_diff` = {cfg['parity_check']['max_abs_prob_diff']:.3e} adalah "
             "perbandingan model training mixed-precision vs ekspor float32, hal terpisah.)"
         )
-        out(f"\nAkurasi pada 196 sampel golden terhadap `y_true`: {float((probs.argmax(1) == g['y_true']).mean()):.2%} (informasi; sama dengan `accuracy_on_golden_infer_model`).")
+        out(
+            f"\nAkurasi pada 196 sampel golden terhadap `y_true`: {float((probs.argmax(1) == g['y_true']).mean()):.2%} (informasi; sama dengan `accuracy_on_golden_infer_model`)."
+        )
 
         # 6. benchmark
         out("\n## 6. Waktu inferensi CPU")
         b = mc.benchmark(model, ROOT)
         tb = cfg["inference_benchmark_training_device"]
         out("\nWarm-up 5×, rata-rata 100× (`predict_on_batch`, ms per panggilan).")
-        out("\n| Batch | Backend CPU (ms) | Per sampel (ms) | Perangkat training/GPU (ms) |\n|---|---|---|---|")
-        out(f"| 1 | {b['batch_1_ms']:.2f} | {b['batch_1_ms']:.2f} | {tb['batch_1_ms']} |")
-        out(f"| 64 | {b['batch_64_ms']:.2f} | {b['batch_64_ms'] / 64:.3f} | {tb['batch_64_ms']} |")
-        out("\nAngka GPU berasal dari training dan **bukan** latensi server ini; B2 memakai pengukuran CPU di atas.")
+        out(
+            "\n| Batch | Backend CPU (ms) | Per sampel (ms) | Perangkat training/GPU (ms) |\n|---|---|---|---|"
+        )
+        out(
+            f"| 1 | {b['batch_1_ms']:.2f} | {b['batch_1_ms']:.2f} | {tb['batch_1_ms']} |"
+        )
+        out(
+            f"| 64 | {b['batch_64_ms']:.2f} | {b['batch_64_ms'] / 64:.3f} | {tb['batch_64_ms']} |"
+        )
+        out(
+            "\nAngka GPU berasal dari training dan **bukan** latensi server ini; B2 memakai pengukuran CPU di atas."
+        )
 
     out("\n## Kesimpulan")
-    out("\n" + ("**SEMUA CEK LULUS.**" if ok else "**ADA CEK YANG GAGAL** — lihat bagian di atas."))
+    out(
+        "\n"
+        + (
+            "**SEMUA CEK LULUS.**"
+            if ok
+            else "**ADA CEK YANG GAGAL** — lihat bagian di atas."
+        )
+    )
     DOC.parent.mkdir(parents=True, exist_ok=True)
     DOC.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\nDitulis ke {DOC}")

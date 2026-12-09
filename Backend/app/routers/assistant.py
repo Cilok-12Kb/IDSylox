@@ -1,4 +1,5 @@
 """Asisten incident response: status + chat streaming (SSE). LLM hanya menasihati, tidak mengeksekusi aksi."""
+
 from __future__ import annotations
 
 from typing import Annotated, Any
@@ -26,7 +27,9 @@ async def assistant_status(_: CurrentUser, request: Request, cfg: Cfg) -> Json:
 
 
 @router.post("/assistant/chat")
-async def chat(body: AssistantRequest, request: Request, user: CurrentUser, s: Store, cfg: Cfg) -> StreamingResponse:
+async def chat(
+    body: AssistantRequest, request: Request, user: CurrentUser, s: Store, cfg: Cfg
+) -> StreamingResponse:
     """SSE: event `delta`, lalu `done` (atau `error`). `history` dari klien diabaikan (riwayat di server)."""
     alert: Json | None = None
     context: Json | None = None
@@ -34,17 +37,30 @@ async def chat(body: AssistantRequest, request: Request, user: CurrentUser, s: S
         if body.alertId:
             alert = next((dict(a) for a in s.alerts if a["id"] == body.alertId), None)
             if alert is None:
-                raise HTTPException(status_code=404, detail=f"Alert {body.alertId} not found")
+                raise HTTPException(
+                    status_code=404, detail=f"Alert {body.alertId} not found"
+                )
             context = build_alert_context(s, body.alertId, runtime.pipeline)
     provider = get_provider(request, cfg)
     if provider is not None:
-        charge_rate_limit(user.id, cfg, provider)  # sebelum stream dimulai -> 429 sungguhan (gemini saja)
+        charge_rate_limit(
+            user.id, cfg, provider
+        )  # sebelum stream dimulai -> 429 sungguhan (gemini saja)
     gen: Any = chat_stream(
-        provider=provider, block_reason=cfg.assistant_block_reason, user_id=user.id,
-        alert_id=body.alertId, alert=alert, context=context, message=body.message,
-        intent=body.intent, regenerate=body.regenerate, store=s, pipeline=runtime.pipeline,
+        provider=provider,
+        block_reason=cfg.assistant_block_reason,
+        user_id=user.id,
+        alert_id=body.alertId,
+        alert=alert,
+        context=context,
+        message=body.message,
+        intent=body.intent,
+        regenerate=body.regenerate,
+        store=s,
+        pipeline=runtime.pipeline,
     )
     return StreamingResponse(
-        gen, media_type="text/event-stream",
+        gen,
+        media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

@@ -1,4 +1,5 @@
 """OllamaProvider dengan httpx.MockTransport (tanpa jaringan): stream, truncated, structured output, num_ctx."""
+
 from __future__ import annotations
 
 import asyncio
@@ -17,7 +18,11 @@ TURNS = [ChatTurn("user", "hi")]
 
 
 def _settings(**kw: Any) -> Settings:
-    base: dict[str, Any] = {"llm_provider": "ollama", "ollama_model": "qwen-test:4b", "secret_key": "x" * 40}
+    base: dict[str, Any] = {
+        "llm_provider": "ollama",
+        "ollama_model": "qwen-test:4b",
+        "secret_key": "x" * 40,
+    }
     return Settings(**{**base, **kw})
 
 
@@ -26,12 +31,23 @@ def ndjson(*objs: dict[str, Any]) -> bytes:
 
 
 def chunk(text: str) -> dict[str, Any]:
-    return {"model": "m", "message": {"role": "assistant", "content": text}, "done": False}
+    return {
+        "model": "m",
+        "message": {"role": "assistant", "content": text},
+        "done": False,
+    }
 
 
 def final(reason: str = "stop") -> dict[str, Any]:
-    return {"model": "m", "message": {"role": "assistant", "content": ""}, "done": True, "done_reason": reason,
-            "total_duration": 2_000_000_000, "prompt_eval_count": 321, "eval_count": 45}
+    return {
+        "model": "m",
+        "message": {"role": "assistant", "content": ""},
+        "done": True,
+        "done_reason": reason,
+        "total_duration": 2_000_000_000,
+        "prompt_eval_count": 321,
+        "eval_count": 45,
+    }
 
 
 def provider(handler: Any, **kw: Any) -> OllamaProvider:
@@ -51,16 +67,37 @@ def test_stream_delta_then_done_and_metrics() -> None:
 
     info = StreamInfo()
     assert asyncio.run(collect(provider(handler), info)) == ["Hel", "lo"]
-    assert (info.finish_reason, info.prompt_tokens, info.output_tokens) == ("stop", 321, 45)
-    assert info.truncated is False and info.first_token_sec is not None and info.total_sec == 2.0
+    assert (info.finish_reason, info.prompt_tokens, info.output_tokens) == (
+        "stop",
+        321,
+        45,
+    )
+    assert (
+        info.truncated is False
+        and info.first_token_sec is not None
+        and info.total_sec == 2.0
+    )
     opts = seen["options"]
-    assert seen["stream"] is True and seen["think"] is False and seen["keep_alive"] == "10m"
-    assert (opts["num_ctx"], opts["num_predict"], opts["temperature"]) == (8192, 900, 0.2)
-    assert seen["messages"][0]["role"] == "system" and seen["messages"][1] == {"role": "user", "content": "hi"}
+    assert (
+        seen["stream"] is True
+        and seen["think"] is False
+        and seen["keep_alive"] == "10m"
+    )
+    assert (opts["num_ctx"], opts["num_predict"], opts["temperature"]) == (
+        8192,
+        900,
+        0.2,
+    )
+    assert seen["messages"][0]["role"] == "system" and seen["messages"][1] == {
+        "role": "user",
+        "content": "hi",
+    }
 
 
 def test_length_means_truncated() -> None:
-    p = provider(lambda r: httpx.Response(200, content=ndjson(chunk("a"), final("length"))))
+    p = provider(
+        lambda r: httpx.Response(200, content=ndjson(chunk("a"), final("length")))
+    )
     info = StreamInfo()
     asyncio.run(collect(p, info))
     assert info.finish_reason == "length" and info.truncated is True
@@ -72,8 +109,13 @@ def test_num_ctx_is_identical_on_every_request() -> None:
     def handler(req: httpx.Request) -> httpx.Response:
         body = json.loads(req.content)
         ctxs.append(body["options"]["num_ctx"])
-        content = ndjson(chunk("x"), final()) if body["stream"] else json.dumps(
-            {"message": {"content": "{}"}, "done": True, "done_reason": "stop"}).encode()
+        content = (
+            ndjson(chunk("x"), final())
+            if body["stream"]
+            else json.dumps(
+                {"message": {"content": "{}"}, "done": True, "done_reason": "stop"}
+            ).encode()
+        )
         return httpx.Response(200, content=content)
 
     p = provider(handler)
@@ -88,11 +130,21 @@ def test_structured_output_sends_schema_without_server_fields() -> None:
 
     def handler(req: httpx.Request) -> httpx.Response:
         seen.update(json.loads(req.content))
-        return httpx.Response(200, json={"message": {"content": '{"ok": 1}'}, "done": True, "done_reason": "stop"})
+        return httpx.Response(
+            200,
+            json={
+                "message": {"content": '{"ok": 1}'},
+                "done": True,
+                "done_reason": "stop",
+            },
+        )
 
     assert asyncio.run(provider(handler).generate_report("sys", TURNS)) == '{"ok": 1}'
     props = set(seen["format"]["properties"])
-    assert not props & {"timeline", "severity", "analystNotes"} and "modelLimitations" in props
+    assert (
+        not props & {"timeline", "severity", "analystNotes"}
+        and "modelLimitations" in props
+    )
     assert seen["stream"] is False and seen["options"]["temperature"] == 0.0
     assert seen["options"]["num_predict"] == 1200
 

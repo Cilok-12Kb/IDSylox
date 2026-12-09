@@ -5,6 +5,7 @@ Password selalu diminta lewat getpass (min. 12 karakter); tidak ada akun default
   python scripts/create_user.py --email a@b.co --name "Nama"
   python scripts/create_user.py --email a@b.co --reset-password
 """
+
 from __future__ import annotations
 
 import argparse
@@ -40,7 +41,11 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Buat user IDSylox atau reset password")
     p.add_argument("--email", required=True)
     p.add_argument("--name", help="Wajib saat membuat user baru")
-    p.add_argument("--reset-password", action="store_true", help="Ubah password user yang sudah ada")
+    p.add_argument(
+        "--reset-password",
+        action="store_true",
+        help="Ubah password user yang sudah ada",
+    )
     args = p.parse_args()
 
     email = args.email.strip().lower()
@@ -66,12 +71,21 @@ def main() -> int:
             return 0
 
         if user is not None:
-            print(f"User {email} sudah ada (pakai --reset-password untuk mengganti password)", file=sys.stderr)
+            print(
+                f"User {email} sudah ada (pakai --reset-password untuk mengganti password)",
+                file=sys.stderr,
+            )
             return 1
         password = ask_password()
         if password is None:
             return 2
-        db.add(User(email=email, name=args.name.strip(), password_hash=hash_password(password)))
+        db.add(
+            User(
+                email=email,
+                name=args.name.strip(),
+                password_hash=hash_password(password),
+            )
+        )
         db.commit()
     print(f"User {email} dibuat")
     return 0

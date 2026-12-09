@@ -1,4 +1,5 @@
 """Middleware ASGI: batasi ukuran body untuk path tertentu (413). Tidak bergantung pada Content-Length."""
+
 from __future__ import annotations
 
 import json
@@ -10,14 +11,23 @@ DETAIL = "Request body too large"
 
 
 class BodyLimitMiddleware:
-    def __init__(self, app: ASGIApp, limit_bytes: int, path_prefixes: tuple[str, ...]) -> None:
+    def __init__(
+        self, app: ASGIApp, limit_bytes: int, path_prefixes: tuple[str, ...]
+    ) -> None:
         self.app, self.limit, self.prefixes = app, limit_bytes, path_prefixes
 
     async def _reject(self, send: Send) -> None:
         body = json.dumps({"detail": DETAIL}).encode()
-        await send({"type": "http.response.start", "status": 413,
-                    "headers": [(b"content-type", b"application/json"),
-                                (b"content-length", str(len(body)).encode())]})
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                ],
+            }
+        )
         await send({"type": "http.response.body", "body": body})
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:

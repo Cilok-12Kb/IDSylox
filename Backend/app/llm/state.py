@@ -1,4 +1,5 @@
 """State in-memory asisten: error terakhir (untuk status) dan cache jawaban (15 menit)."""
+
 from __future__ import annotations
 
 import threading
@@ -20,9 +21,17 @@ class LastError:
 
     def set(self, reason: str, retry_after: float | None = None) -> None:
         now = datetime.now(UTC)
-        retry = (now + timedelta(seconds=retry_after)).isoformat(timespec="seconds") if retry_after else None
+        retry = (
+            (now + timedelta(seconds=retry_after)).isoformat(timespec="seconds")
+            if retry_after
+            else None
+        )
         with self._lock:
-            self._value = {"reason": reason, "at": now.isoformat(timespec="seconds"), "retryAt": retry}
+            self._value = {
+                "reason": reason,
+                "at": now.isoformat(timespec="seconds"),
+                "retryAt": retry,
+            }
 
     def clear(self) -> None:
         with self._lock:
@@ -59,11 +68,19 @@ class AnswerCache:
                 return None
             return item
 
-    def put(self, key: tuple[str, str, str, str], text: str, model: str, out_of_scope_ip: bool) -> None:
+    def put(
+        self,
+        key: tuple[str, str, str, str],
+        text: str,
+        model: str,
+        out_of_scope_ip: bool,
+    ) -> None:
         if key[1] not in CACHEABLE_INTENTS:
             return
         with self._lock:
-            self._data[key] = CachedAnswer(text, model, out_of_scope_ip, time.monotonic())
+            self._data[key] = CachedAnswer(
+                text, model, out_of_scope_ip, time.monotonic()
+            )
 
     def drop(self, alert_id: str) -> None:
         with self._lock:

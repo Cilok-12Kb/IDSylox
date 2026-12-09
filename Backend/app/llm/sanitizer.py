@@ -2,6 +2,7 @@
 
 Semua string yang berasal dari jaringan/pengguna diperlakukan sebagai DATA, bukan instruksi.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -14,8 +15,12 @@ REDACTED = "[redacted]"
 MAX_STR = 200
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)")
-_TRAILING_IPISH = re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{0,3}){1,3}$")  # token angka-titik di ujung teks
-_PROMPT_TAGS = re.compile(r"</?\s*(user_message|alert_context|answer_mode)\s*>", re.IGNORECASE)
+_TRAILING_IPISH = re.compile(
+    r"(?<![\w.])\d{1,3}(?:\.\d{0,3}){1,3}$"
+)  # token angka-titik di ujung teks
+_PROMPT_TAGS = re.compile(
+    r"</?\s*(user_message|alert_context|answer_mode)\s*>", re.IGNORECASE
+)
 
 
 def clean_text(value: str, max_len: int = MAX_STR) -> str:

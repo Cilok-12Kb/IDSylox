@@ -1,4 +1,5 @@
 """Bagian alert & keandalan PDF. Setiap teks dinamis lewat app.reports.text."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -48,10 +49,20 @@ def section(title: str) -> list[Flowable]:
 
 
 def kv(rows: list[tuple[str, str]]) -> Table:
-    data = [[Paragraph(plain(k, 40), S["label"]), Paragraph(v, S["cell"])] for k, v in rows]
+    data = [
+        [Paragraph(plain(k, 40), S["label"]), Paragraph(v, S["cell"])] for k, v in rows
+    ]
     t = Table(data, colWidths=[28 * mm, None])
-    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 2),
-                           ("BOTTOMPADDING", (0, 0), (-1, -1), 2), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    t.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
     return t
 
 
@@ -88,29 +99,54 @@ def alert_section(a: AlertSnapshot, lang: str) -> list[Flowable]:
     lab = L(lang)
     f = a.flow
     sev = SEVERITY_COLORS.get(a.severity, INK)
-    flow = (f'{mono(f.get("srcIp", "?"))}:{mono(f.get("srcPort", "?"))}  →  '
-            f'{mono(f.get("dstIp", "?"))}:{mono(f.get("dstPort", "?"))}')
+    flow = (
+        f"{mono(f.get('srcIp', '?'))}:{mono(f.get('srcPort', '?'))}  →  "
+        f"{mono(f.get('dstIp', '?'))}:{mono(f.get('dstPort', '?'))}"
+    )
     # Arah IN_*/OUT_*: dokumentasi NetFlow (nProbe) mendefinisikan IN_BYTES/IN_PKTS = "Incoming flow bytes/packets
     # (src->dst)" dan OUT_BYTES/OUT_PKTS = arah sebaliknya (dst->src); DURATION_IN/OUT & TCP_WIN_*_IN/OUT memakai
     # konvensi sama (IN = client->server). Maka IN = sumber->tujuan flow, OUT = tujuan->sumber.
-    traffic = (f'{plain(lab["protocol"])} {plain(f.get("protocol", "?"))}  ·  '
-               f'{plain(lab["dir_fwd"])} {mono(integer(f.get("inBytes", 0)))} {plain(lab["unit_bytes"])} / '
-               f'{mono(integer(f.get("inPkts", 0)))} {plain(lab["unit_pkts"])}  ·  '
-               f'{plain(lab["dir_rev"])} {mono(integer(f.get("outBytes", 0)))} {plain(lab["unit_bytes"])} / '
-               f'{mono(integer(f.get("outPkts", 0)))} {plain(lab["unit_pkts"])}  ·  '
-               f'{mono(integer(f.get("durationMs", 0)))} ms')
-    src = plain(a.data_source) + (f' — {plain(lab["synthetic"], 80)}' if a.synthetic else "")
-    left = kv([
-        (lab["predicted"], f'<font name="{SANS_B}">{plain(a.predicted_class, 40)}</font>'),
-        (lab["confidence"], mono(f"{a.confidence * 100:.1f}%")),
-        (lab["severity"], _sev_markup(a.severity, lab, sev)),
-        ("Alert", f'{mono(a.alert_id)}  ·  {plain(lab.get("st_" + a.status, a.status), 20)}'),
-    ])
-    right = [Paragraph(plain(lab["top3"], 40), S["label"]), ProbBars(a.top3 or [(a.predicted_class, a.confidence)])]
+    traffic = (
+        f"{plain(lab['protocol'])} {plain(f.get('protocol', '?'))}  ·  "
+        f"{plain(lab['dir_fwd'])} {mono(integer(f.get('inBytes', 0)))} {plain(lab['unit_bytes'])} / "
+        f"{mono(integer(f.get('inPkts', 0)))} {plain(lab['unit_pkts'])}  ·  "
+        f"{plain(lab['dir_rev'])} {mono(integer(f.get('outBytes', 0)))} {plain(lab['unit_bytes'])} / "
+        f"{mono(integer(f.get('outPkts', 0)))} {plain(lab['unit_pkts'])}  ·  "
+        f"{mono(integer(f.get('durationMs', 0)))} ms"
+    )
+    src = plain(a.data_source) + (
+        f" — {plain(lab['synthetic'], 80)}" if a.synthetic else ""
+    )
+    left = kv(
+        [
+            (
+                lab["predicted"],
+                f'<font name="{SANS_B}">{plain(a.predicted_class, 40)}</font>',
+            ),
+            (lab["confidence"], mono(f"{a.confidence * 100:.1f}%")),
+            (lab["severity"], _sev_markup(a.severity, lab, sev)),
+            (
+                "Alert",
+                f"{mono(a.alert_id)}  ·  {plain(lab.get('st_' + a.status, a.status), 20)}",
+            ),
+        ]
+    )
+    right = [
+        Paragraph(plain(lab["top3"], 40), S["label"]),
+        ProbBars(a.top3 or [(a.predicted_class, a.confidence)]),
+    ]
     top = Table([[left, right]], colWidths=[CONTENT_W * 0.52, CONTENT_W * 0.48])
-    top.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-    return [*section(lab["alert"]), top, Spacer(1, 3),
-            kv([(lab["flow"], flow), (lab["traffic"], traffic), (lab["source"], src)])]
+    top.setStyle(
+        TableStyle(
+            [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]
+        )
+    )
+    return [
+        *section(lab["alert"]),
+        top,
+        Spacer(1, 3),
+        kv([(lab["flow"], flow), (lab["traffic"], traffic), (lab["source"], src)]),
+    ]
 
 
 def reliability_section(a: AlertSnapshot, lang: str) -> list[Flowable]:
@@ -119,20 +155,53 @@ def reliability_section(a: AlertSnapshot, lang: str) -> list[Flowable]:
     m = r.get("metrics")
     out: list[Flowable] = [*section(lab["reliability"])]
     if m:
-        rows = [[lab["th_class"], lab["th_precision"], lab["th_recall"], lab["th_f1"], lab["th_prauc"],
-                 lab["th_support"]],
-                [m["class"], num(m["precision"], lang), num(m["recall"], lang), num(m["f1"], lang),
-                 num(m["prAuc"], lang), integer(m["support"], lang)]]
-        t = Table([[Paragraph(plain(c, 20), S["cellb"] if i == 0 else S["cell"]) for c in row]
-                   for i, row in enumerate(rows)], colWidths=[CONTENT_W / 6] * 6)
-        t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), PANEL), ("BOX", (0, 0), (-1, -1), 0.5, LINE),
-                               ("INNERGRID", (0, 0), (-1, -1), 0.25, LINE)]))
+        rows = [
+            [
+                lab["th_class"],
+                lab["th_precision"],
+                lab["th_recall"],
+                lab["th_f1"],
+                lab["th_prauc"],
+                lab["th_support"],
+            ],
+            [
+                m["class"],
+                num(m["precision"], lang),
+                num(m["recall"], lang),
+                num(m["f1"], lang),
+                num(m["prAuc"], lang),
+                integer(m["support"], lang),
+            ],
+        ]
+        t = Table(
+            [
+                [
+                    Paragraph(plain(c, 20), S["cellb"] if i == 0 else S["cell"])
+                    for c in row
+                ]
+                for i, row in enumerate(rows)
+            ],
+            colWidths=[CONTENT_W / 6] * 6,
+        )
+        t.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), PANEL),
+                    ("BOX", (0, 0), (-1, -1), 0.5, LINE),
+                    ("INNERGRID", (0, 0), (-1, -1), 0.25, LINE),
+                ]
+            )
+        )
         out += [Paragraph(plain(lab["metrics"], 60), S["label"]), t, Spacer(1, 4)]
     flags = r.get("flags") or []
     if not flags:
         out.append(Paragraph(plain(lab["no_flags"], 80), S["italic"]))
     for fl in flags:
         mark = "!" if fl["level"] == "warn" else "i"
-        out.append(Paragraph(f'<font name="{SANS_B}">{mark}</font>  {plain(flag_message(fl["code"], lang, **fl["params"]), 260)}',
-                             S["li"]))
+        out.append(
+            Paragraph(
+                f'<font name="{SANS_B}">{mark}</font>  {plain(flag_message(fl["code"], lang, **fl["params"]), 260)}',
+                S["li"],
+            )
+        )
     return out

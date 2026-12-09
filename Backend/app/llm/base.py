@@ -1,4 +1,5 @@
 """Kontrak provider LLM + kelas error. Tanpa dependensi ke SDK (dipakai FakeLLMProvider di test)."""
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
@@ -8,8 +9,17 @@ from typing import Literal, Protocol
 from app.llm.prompts import ChatTurn
 
 Reason = Literal[
-    "disabled", "not_configured", "local_unavailable", "model_missing", "busy", "timeout", "quota",
-    "upstream_error", "auth_error", "blocked", "invalid_output",
+    "disabled",
+    "not_configured",
+    "local_unavailable",
+    "model_missing",
+    "busy",
+    "timeout",
+    "quota",
+    "upstream_error",
+    "auth_error",
+    "blocked",
+    "invalid_output",
 ]
 SAFE_MESSAGES: dict[str, str] = {
     "local_unavailable": "The local LLM (Ollama) is not reachable.",
@@ -31,7 +41,9 @@ class LLMError(Exception):
     `retry_after` (detik) dipakai untuk cooldown kuota / antrean penuh. `detail` hanya untuk log (mis. nama model).
     """
 
-    def __init__(self, reason: str, retry_after: float | None = None, detail: str | None = None) -> None:
+    def __init__(
+        self, reason: str, retry_after: float | None = None, detail: str | None = None
+    ) -> None:
         self.reason = reason
         self.retry_after = retry_after
         self.detail = detail

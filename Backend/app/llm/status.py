@@ -1,4 +1,5 @@
 """Isi GET /api/assistant/status: provider, model, available, effectiveConfig, lastError (tanpa secret)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -23,15 +24,24 @@ def effective_config(cfg: Settings) -> Json:
     return {
         "llmProvider": cfg.llm_provider,
         "ollama": {
-            "baseUrl": cfg.ollama_base_url, "model": cfg.ollama_model or None, "numCtx": cfg.ollama_num_ctx,
-            "think": cfg.ollama_think, "keepAlive": cfg.ollama_keep_alive, "timeoutSec": cfg.ollama_timeout_sec,
-            "chatMaxTokens": cfg.ollama_chat_max_tokens, "reportMaxTokens": cfg.ollama_report_max_tokens,
+            "baseUrl": cfg.ollama_base_url,
+            "model": cfg.ollama_model or None,
+            "numCtx": cfg.ollama_num_ctx,
+            "think": cfg.ollama_think,
+            "keepAlive": cfg.ollama_keep_alive,
+            "timeoutSec": cfg.ollama_timeout_sec,
+            "chatMaxTokens": cfg.ollama_chat_max_tokens,
+            "reportMaxTokens": cfg.ollama_report_max_tokens,
         },
         "gemini": {
-            "model": cfg.gemini_model or None, "keyConfigured": bool(cfg.gemini_api_key.strip()),
-            "timeoutSec": cfg.gemini_timeout_sec, "rateLimitPerMin": cfg.gemini_rate_limit_per_min,
-            "dailyRequestBudget": cfg.gemini_daily_request_budget, "quotaCooldownSec": cfg.gemini_quota_cooldown_sec,
-            "chatMaxTokens": cfg.gemini_chat_max_tokens, "chatThinking": cfg.gemini_chat_thinking or None,
+            "model": cfg.gemini_model or None,
+            "keyConfigured": bool(cfg.gemini_api_key.strip()),
+            "timeoutSec": cfg.gemini_timeout_sec,
+            "rateLimitPerMin": cfg.gemini_rate_limit_per_min,
+            "dailyRequestBudget": cfg.gemini_daily_request_budget,
+            "quotaCooldownSec": cfg.gemini_quota_cooldown_sec,
+            "chatMaxTokens": cfg.gemini_chat_max_tokens,
+            "chatThinking": cfg.gemini_chat_thinking or None,
             "reportThinking": cfg.gemini_report_thinking or None,
         },
     }
@@ -43,12 +53,21 @@ async def build_status(request: Request, cfg: Settings) -> Json:
     if cfg.llm_configured:
         provider = get_provider(request, cfg)
         if isinstance(provider, OllamaProvider):
-            available, unavailable_reason = await provider.available()  # cache 30 dtk di provider
+            (
+                available,
+                unavailable_reason,
+            ) = await provider.available()  # cache 30 dtk di provider
         else:
             available = True  # cloud: tidak ada pemeriksaan tanpa memakai kuota
     return {
-        "provider": cfg.llm_provider, "model": cfg.llm_model, "configured": cfg.llm_configured,
-        "enabled": cfg.llm_provider != "none", "available": available, "unavailableReason": unavailable_reason,
-        "local": cfg.llm_provider == "ollama", "privacy": PRIVACY[cfg.llm_provider],
-        "effectiveConfig": effective_config(cfg), "lastError": last_error.get(),
+        "provider": cfg.llm_provider,
+        "model": cfg.llm_model,
+        "configured": cfg.llm_configured,
+        "enabled": cfg.llm_provider != "none",
+        "available": available,
+        "unavailableReason": unavailable_reason,
+        "local": cfg.llm_provider == "ollama",
+        "privacy": PRIVACY[cfg.llm_provider],
+        "effectiveConfig": effective_config(cfg),
+        "lastError": last_error.get(),
     }

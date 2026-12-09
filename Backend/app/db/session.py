@@ -1,4 +1,5 @@
-﻿"""Engine & session SQLAlchemy 2 (SQLite)."""
+"""Engine & session SQLAlchemy 2 (SQLite)."""
+
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -17,8 +18,11 @@ from app.db.models import Base
 def get_engine() -> Engine:
     url = get_settings().sqlalchemy_url
     if url.startswith("sqlite:///") and ":memory:" not in url:
-        Path(url[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {})
+        Path(url[len("sqlite:///") :]).parent.mkdir(parents=True, exist_ok=True)
+    return create_engine(
+        url,
+        connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
+    )
 
 
 def init_db() -> None:

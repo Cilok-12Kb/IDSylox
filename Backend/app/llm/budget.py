@@ -1,4 +1,5 @@
 """Pemangkasan konteks agar prompt muat di num_ctx (hanya relevan untuk provider lokal)."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -8,7 +9,9 @@ from app.llm.prompts import ChatTurn, estimate_tokens
 Build = Callable[[list[ChatTurn], int], list[ChatTurn]]
 
 
-def fit_prompt(system: str, build: Build, history: list[ChatTurn], budget: int | None) -> tuple[list[ChatTurn], list[str]]:
+def fit_prompt(
+    system: str, build: Build, history: list[ChatTurn], budget: int | None
+) -> tuple[list[ChatTurn], list[str]]:
     """Bangun giliran dan pangkas berurutan sampai muat `budget`.
 
     Urutan: riwayat chat lama -> kontribusi heuristik 8->5 -> probabilitas top-3 -> top-2.

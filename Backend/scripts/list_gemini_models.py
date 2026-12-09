@@ -3,6 +3,7 @@
 Jalankan (dari folder Backend, venv aktif):  python scripts/list_gemini_models.py
 Key dibaca dari env/.env dan TIDAK PERNAH dicetak. Pilih salah satu nama lalu isi GEMINI_MODEL di .env.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -38,12 +39,16 @@ def main() -> int:
     try:
         models = asyncio.run(list_models(key))
     except errors.APIError as exc:
-        print(f"Gagal mengambil daftar model (HTTP {exc.code}, {exc.status}). Periksa key/jaringan.")
+        print(
+            f"Gagal mengambil daftar model (HTTP {exc.code}, {exc.status}). Periksa key/jaringan."
+        )
         return 2
     except Exception as exc:  # noqa: BLE001 - jaringan putus dll.; jangan cetak detail (bisa memuat URL/header)
         print(f"Gagal menghubungi API ({type(exc).__name__}).")
         return 2
-    print(f"{len(models)} model mendukung generateContent. Isi GEMINI_MODEL di .env dengan salah satunya:\n")
+    print(
+        f"{len(models)} model mendukung generateContent. Isi GEMINI_MODEL di .env dengan salah satunya:\n"
+    )
     for name, display in models:
         print(f"  {name:<50} {display}")
     return 0

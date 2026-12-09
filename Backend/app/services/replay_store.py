@@ -3,6 +3,7 @@
 Subclass MockStore hanya agar kompatibel dengan router/view yang sudah ada (flows, alerts, incidents,
 traffic, hosts, settings, lock). Tidak ada data mock di sini.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -61,15 +62,21 @@ def display_ips(raw: dict[str, str]) -> tuple[str, str]:
     Sumber: pool klien simulasi 192.168.56.110-119 (menurut hash baris), tujuan selalu Ubuntu Server.
     Host IDSylox (.1) dan Kali (.101) tidak dipakai sebagai sumber replay.
     """
-    key = raw.get("test_row_index") or "|".join(f"{k}={raw[k]}" for k in sorted(raw) if k != "Attack_Label")
+    key = raw.get("test_row_index") or "|".join(
+        f"{k}={raw[k]}" for k in sorted(raw) if k != "Attack_Label"
+    )
     digest = hashlib.sha256(f"idsylox-display-ip:{key}".encode()).digest()
-    return f"192.168.56.{REPLAY_POOL_START + digest[0] % REPLAY_POOL_SIZE}", LAB["ubuntu"]
+    return f"192.168.56.{REPLAY_POOL_START + digest[0] % REPLAY_POOL_SIZE}", LAB[
+        "ubuntu"
+    ]
 
 
 class ReplayStore(MockStore):
     """Menggantikan MockStore saat LIVE_SOURCE=replay."""
 
-    def __init__(self, art: PipelineArtifacts, info: ReplayData, seed: int = 42) -> None:
+    def __init__(
+        self, art: PipelineArtifacts, info: ReplayData, seed: int = 42
+    ) -> None:
         self.art = art
         self.info = info
         self.class_names = list(art.class_names)
@@ -81,14 +88,22 @@ class ReplayStore(MockStore):
         self.incidents: list[Json] = []  # korelasi insiden = fase berikutnya
         self.extras: dict[str, FlowExtra] = {}
         self.settings: Json = {
-            "monitoredInterface": "vboxnet0", "confidenceThreshold": 0.7,
-            "notifications": {"critical": True, "high": True, "push": False, "emailDigest": False},
+            "monitoredInterface": "vboxnet0",
+            "confidenceThreshold": 0.7,
+            "notifications": {
+                "critical": True,
+                "high": True,
+                "push": False,
+                "emailDigest": False,
+            },
             "theme": "dark",
         }
         self._flow_seq = 100_000
         self.alert_seq = 0
         minute = self.now.replace(second=0, microsecond=0)
-        self.traffic: list[Json] = [self._bucket(minute - timedelta(minutes=1439 - i)) for i in range(1440)]
+        self.traffic: list[Json] = [
+            self._bucket(minute - timedelta(minutes=1439 - i)) for i in range(1440)
+        ]
         self._bytes = 0.0
 
     @property
@@ -97,10 +112,18 @@ class ReplayStore(MockStore):
 
     @staticmethod
     def _bucket(ts: datetime) -> Json:
-        return {"timestamp": iso(ts), "benign": 0, "malicious": 0, "flowsPerSec": 0.0,
-                "bytesPerSec": 0, "alerts": 0}
+        return {
+            "timestamp": iso(ts),
+            "benign": 0,
+            "malicious": 0,
+            "flowsPerSec": 0.0,
+            "bytesPerSec": 0,
+            "alerts": 0,
+        }
 
-    def _count_traffic(self, ts: datetime, malicious: bool, nbytes: float, alert: bool) -> None:
+    def _count_traffic(
+        self, ts: datetime, malicious: bool, nbytes: float, alert: bool
+    ) -> None:
         minute = ts.replace(second=0, microsecond=0)
         last = datetime.fromisoformat(self.traffic[-1]["timestamp"])
         while last < minute:
@@ -119,8 +142,13 @@ class ReplayStore(MockStore):
     def _ips(raw: dict[str, str]) -> tuple[str, str]:
         return display_ips(raw)
 
-    def ingest(self, raw: dict[str, str], ground_truth: str, pred: FlowPrediction,
-               ts: datetime | None = None) -> tuple[Json, Json | None]:
+    def ingest(
+        self,
+        raw: dict[str, str],
+        ground_truth: str,
+        pred: FlowPrediction,
+        ts: datetime | None = None,
+    ) -> tuple[Json, Json | None]:
         """Simpan satu flow hasil prediksi; buat alert bila prediksi non-Benign."""
         ts = ts or datetime.now(UTC)
 
@@ -134,20 +162,36 @@ class ReplayStore(MockStore):
             fid = f"flow-{self._flow_seq:05d}"
             l7 = num(raw["L7_PROTO"], False)
             flow: Json = {
-                "id": fid, "timestamp": iso(ts), "srcIp": src, "dstIp": dst,
-                "srcPort": i("L4_SRC_PORT"), "dstPort": i("L4_DST_PORT"),
+                "id": fid,
+                "timestamp": iso(ts),
+                "srcIp": src,
+                "dstIp": dst,
+                "srcPort": i("L4_SRC_PORT"),
+                "dstPort": i("L4_DST_PORT"),
                 "protocol": PROTOCOLS.get(i("PROTOCOL"), "OTHER"),
                 "l7Proto": f"L7/{l7:g}" if isinstance(l7, (int, float)) else "L7/?",
-                "inBytes": i("IN_BYTES"), "outBytes": i("OUT_BYTES"), "inPkts": i("IN_PKTS"),
-                "outPkts": i("OUT_PKTS"), "durationMs": i("FLOW_DURATION_MILLISECONDS"),
-                "label": ground_truth, "groundTruth": ground_truth, "source": "replay",
-                "predictedClass": pred.predicted_class, "confidence": pred.confidence,
+                "inBytes": i("IN_BYTES"),
+                "outBytes": i("OUT_BYTES"),
+                "inPkts": i("IN_PKTS"),
+                "outPkts": i("OUT_PKTS"),
+                "durationMs": i("FLOW_DURATION_MILLISECONDS"),
+                "label": ground_truth,
+                "groundTruth": ground_truth,
+                "source": "replay",
+                "predictedClass": pred.predicted_class,
+                "confidence": pred.confidence,
             }
             self.flows.insert(0, flow)
-            self.extras[fid] = FlowExtra(raw, pred.features, pred.probabilities, pred.warnings, ground_truth)
+            self.extras[fid] = FlowExtra(
+                raw, pred.features, pred.probabilities, pred.warnings, ground_truth
+            )
             alert = self._maybe_alert(flow)
-            self._count_traffic(ts, pred.predicted_class != "Benign", flow["inBytes"] + flow["outBytes"],
-                                alert is not None)
+            self._count_traffic(
+                ts,
+                pred.predicted_class != "Benign",
+                flow["inBytes"] + flow["outBytes"],
+                alert is not None,
+            )
             while len(self.flows) > RING_SIZE:
                 old = self.flows.pop()
                 self.extras.pop(old["id"], None)
@@ -160,14 +204,24 @@ class ReplayStore(MockStore):
             return None
         self.alert_seq += 1
         alert: Json = {
-            "id": f"alert-{self.alert_seq:04d}", "flowId": flow["id"], "timestamp": flow["timestamp"],
-            "srcIp": flow["srcIp"], "dstIp": flow["dstIp"], "srcPort": flow["srcPort"],
-            "dstPort": flow["dstPort"], "protocol": flow["protocol"], "attackClass": flow["predictedClass"],
-            "severity": severity, "confidence": flow["confidence"], "status": "new", "incidentId": None,
+            "id": f"alert-{self.alert_seq:04d}",
+            "flowId": flow["id"],
+            "timestamp": flow["timestamp"],
+            "srcIp": flow["srcIp"],
+            "dstIp": flow["dstIp"],
+            "srcPort": flow["srcPort"],
+            "dstPort": flow["dstPort"],
+            "protocol": flow["protocol"],
+            "attackClass": flow["predictedClass"],
+            "severity": severity,
+            "confidence": flow["confidence"],
+            "status": "new",
+            "incidentId": None,
         }
         self.alerts.insert(0, alert)
         return alert
 
-    def emit_live(self) -> tuple[Json, Json | None]:  # pragma: no cover - ReplayFeeder yang mengisi
+    def emit_live(
+        self,
+    ) -> tuple[Json, Json | None]:  # pragma: no cover - ReplayFeeder yang mengisi
         raise RuntimeError("ReplayStore diisi oleh ReplayFeeder, bukan emit_live()")
-

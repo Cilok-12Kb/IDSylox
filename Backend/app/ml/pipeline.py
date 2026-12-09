@@ -1,4 +1,5 @@
 """Pipeline inferensi lengkap: flow mentah -> 736 fitur -> citra -> CNN -> prediksi."""
+
 from __future__ import annotations
 
 import asyncio
@@ -42,7 +43,9 @@ class InferencePipeline:
         total = sum(art.important_gain[c] for c in num_imp) or 1.0
         self._num_names = num_imp
         self._num_idx = np.array([pos[c] for c in num_imp], dtype=np.int64)
-        self._num_weight = np.array([art.important_gain[c] / total for c in num_imp], dtype=np.float64)
+        self._num_weight = np.array(
+            [art.important_gain[c] / total for c in num_imp], dtype=np.float64
+        )
         ohe_imp = [c for c in art.ohe_feature_names if c in art.important_gain]
         self._ohe_names = ohe_imp
         self._ohe_idx = np.array([pos[c] for c in ohe_imp], dtype=np.int64)
@@ -51,12 +54,17 @@ class InferencePipeline:
         if n < 1 or n > MAX_BATCH:
             raise PipelineInputError(f"jumlah flow harus 1..{MAX_BATCH}, dapat {n}")
 
-    def _assemble(self, x: np.ndarray, probs: np.ndarray, warnings: list[list[str]]) -> BatchResult:
+    def _assemble(
+        self, x: np.ndarray, probs: np.ndarray, warnings: list[list[str]]
+    ) -> BatchResult:
         names = self.art.class_names
         preds = [
             FlowPrediction(
-                predicted_class=names[int(p.argmax())], confidence=float(p.max()),
-                probabilities=[float(v) for v in p], features=x[i], warnings=warnings[i],
+                predicted_class=names[int(p.argmax())],
+                confidence=float(p.max()),
+                probabilities=[float(v) for v in p],
+                features=x[i],
+                warnings=warnings[i],
             )
             for i, p in enumerate(probs)
         ]
@@ -70,7 +78,9 @@ class InferencePipeline:
         probs = self.model.predict(to_images(x, self.art))
         return self._assemble(x, probs, warnings)
 
-    async def apredict_flows(self, rows: Sequence[Mapping[str, Any]] | Any) -> BatchResult:
+    async def apredict_flows(
+        self, rows: Sequence[Mapping[str, Any]] | Any
+    ) -> BatchResult:
         """Preprocess + inferensi di thread pool agar event loop tidak terblokir."""
         return await asyncio.to_thread(self.predict_flows, rows)
 
@@ -83,7 +93,20 @@ class InferencePipeline:
         v = features[self._num_idx].astype(np.float64)
         score = np.abs(v - 0.5) * self._num_weight
         order = np.argsort(-score, kind="stable")[:TOP_K_CONTRIBUTIONS]
-        top = [{"feature": self._num_names[k], "value": float(v[k]), "score": float(score[k])}
-               for k in order if score[k] > 0]
-        active = [self._ohe_names[k] for k in np.flatnonzero(features[self._ohe_idx] == 1.0)]
-        return {"label": HEURISTIC_LABEL, "topContributions": top, "activeCategorical": active}
+        top = [
+            {
+                "feature": self._num_names[k],
+                "value": float(v[k]),
+                "score": float(score[k]),
+            }
+            for k in order
+            if score[k] > 0
+        ]
+        active = [
+            self._ohe_names[k] for k in np.flatnonzero(features[self._ohe_idx] == 1.0)
+        ]
+        return {
+            "label": HEURISTIC_LABEL,
+            "topContributions": top,
+            "activeCategorical": active,
+        }

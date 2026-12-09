@@ -1,4 +1,5 @@
 """Helper bersama router data."""
+
 from __future__ import annotations
 
 from typing import Annotated, Any
@@ -22,4 +23,9 @@ Size = Annotated[int, Query(ge=1, le=100)]  # pageSize maksimum 100
 
 def paginate(items: list[Json], page: int, size: int) -> Json:
     start = (page - 1) * size
-    return {"items": items[start:start + size], "total": len(items), "page": page, "pageSize": size}
+    return {
+        "items": items[start : start + size],
+        "total": len(items),
+        "page": page,
+        "pageSize": size,
+    }

@@ -1,4 +1,5 @@
 """Tabel layer dari config .keras (zip). Shape & jumlah param dihitung dari konfigurasi, tanpa TensorFlow."""
+
 from __future__ import annotations
 
 import logging
@@ -9,8 +10,14 @@ from app.ml import artifacts as art
 logger = logging.getLogger("idsylox.model_layers")
 
 _LABEL = {
-    "InputLayer": "Input", "Conv2D": "Conv2D", "BatchNormalization": "BatchNorm", "Activation": "Activation",
-    "MaxPooling2D": "MaxPooling2D", "GlobalAveragePooling2D": "GlobalAvgPool2D", "Dropout": "Dropout", "Dense": "Dense",
+    "InputLayer": "Input",
+    "Conv2D": "Conv2D",
+    "BatchNormalization": "BatchNorm",
+    "Activation": "Activation",
+    "MaxPooling2D": "MaxPooling2D",
+    "GlobalAveragePooling2D": "GlobalAvgPool2D",
+    "Dropout": "Dropout",
+    "Dense": "Dense",
 }
 
 
@@ -40,7 +47,9 @@ def layer_table(total_params: int) -> list[dict[str, Any]]:
             ch = shape[-1]
         elif cls == "Conv2D":
             kh, kw = cfg["kernel_size"]
-            params = kh * kw * ch * cfg["filters"] + (cfg["filters"] if cfg.get("use_bias", True) else 0)
+            params = kh * kw * ch * cfg["filters"] + (
+                cfg["filters"] if cfg.get("use_bias", True) else 0
+            )
             ch = cfg["filters"]
             shape = [None, shape[1], shape[2], ch]  # padding='same', stride 1
         elif cls == "BatchNormalization":
@@ -51,12 +60,22 @@ def layer_table(total_params: int) -> list[dict[str, Any]]:
         elif cls == "GlobalAveragePooling2D":
             shape = [None, ch]
         elif cls == "Dense":
-            params = shape[-1] * cfg["units"] + (cfg["units"] if cfg.get("use_bias", True) else 0)
+            params = shape[-1] * cfg["units"] + (
+                cfg["units"] if cfg.get("use_bias", True) else 0
+            )
             shape = [None, cfg["units"]]
-        rows.append({
-            "name": cfg["name"], "type": _LABEL.get(cls, cls) + _detail(cls, cfg),
-            "output": " × ".join(str(d) for d in shape[1:]), "params": params,
-        })
+        rows.append(
+            {
+                "name": cfg["name"],
+                "type": _LABEL.get(cls, cls) + _detail(cls, cfg),
+                "output": " × ".join(str(d) for d in shape[1:]),
+                "params": params,
+            }
+        )
     if sum(r["params"] for r in rows) != total_params:
-        logger.warning("jumlah param layer %s != n_params %s", sum(r["params"] for r in rows), total_params)
+        logger.warning(
+            "jumlah param layer %s != n_params %s",
+            sum(r["params"] for r in rows),
+            total_params,
+        )
     return rows

@@ -4,6 +4,7 @@
 
 Backup dibuat otomatis (<db>.bak-before-drop-role) bila database berupa file SQLite.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -22,12 +23,14 @@ from app.db.session import get_engine
 def main() -> int:
     engine = get_engine()
     insp = inspect(engine)
-    if "users" not in insp.get_table_names() or "role" not in {c["name"] for c in insp.get_columns("users")}:
+    if "users" not in insp.get_table_names() or "role" not in {
+        c["name"] for c in insp.get_columns("users")
+    }:
         print("Tidak ada kolom users.role; tidak ada yang perlu dimigrasi")
         return 0
     url = get_settings().sqlalchemy_url
     if url.startswith("sqlite:///") and ":memory:" not in url:
-        src = Path(url[len("sqlite:///"):])
+        src = Path(url[len("sqlite:///") :])
         backup = src.with_name(src.name + ".bak-before-drop-role")
         shutil.copy2(src, backup)
         print(f"Backup: {backup}")

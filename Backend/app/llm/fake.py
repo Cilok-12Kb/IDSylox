@@ -1,4 +1,5 @@
 """FakeLLMProvider: provider deterministik untuk test (tanpa jaringan, tanpa SDK)."""
+
 from __future__ import annotations
 
 import asyncio
