@@ -76,6 +76,15 @@ def _reset_limiter() -> None:
     from app.reports.store import get_report_store
 
     get_report_store(str(get_settings().reports_path)).clear()
+    # Budget/cooldown Gemini kini di DB (B4.2): kosongkan agar state tidak bocor antar test.
+    from sqlalchemy import delete
+
+    from app.db.models import LlmCooldown, LlmUsage
+
+    with get_session_factory()() as db:
+        db.execute(delete(LlmCooldown))
+        db.execute(delete(LlmUsage))
+        db.commit()
 
 
 @pytest.fixture

@@ -18,6 +18,7 @@ from app.core.deps import check_origin
 from app.core.logging import setup_logging
 from app.db.session import close_db, get_session_factory, init_db
 from app.llm.ollama_client import OllamaProvider
+from app.llm.usage import restore_last_error
 from app.ml import artifacts as art
 from app.ml.runtime import runtime
 from app.mocks.store import MockStore
@@ -111,6 +112,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ",".join(settings.origins),
         settings.llm_provider,
     )
+    try:
+        restore_last_error(settings)  # cooldown kuota yang masih aktif -> lastError
+    except Exception:
+        logger.warning("pemulihan status cooldown gagal", exc_info=True)
     warm_task = _start_llm_warmup(app, settings)
     try:
         yield

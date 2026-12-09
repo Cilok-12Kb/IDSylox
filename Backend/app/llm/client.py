@@ -10,7 +10,6 @@ import asyncio
 import logging
 import random
 import re
-import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any, TypeVar
 
@@ -21,6 +20,7 @@ from app.core.config import Settings
 from app.llm.base import LLMError, StreamInfo
 from app.llm.prompts import SYSTEM_PROMPT, ChatTurn
 from app.llm.schemas import LLMReport
+from app.llm.usage import GeminiUsage
 
 logger = logging.getLogger("idsylox.llm.client")
 T = TypeVar("T")
@@ -105,6 +105,7 @@ class GeminiClient:
         self,
         settings: Settings,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        usage: GeminiUsage | None = None,
     ) -> None:
         self.name, self.is_local, self.max_history_turns = "gemini", False, 10
         self.system_prompt = SYSTEM_PROMPT
@@ -112,32 +113,38 @@ class GeminiClient:
         self._s = settings
         self._sleep = sleep
         self._client: genai.Client | None = None
-        self._cooldown_until = (
-            0.0  # monotonic; selama ini TIDAK memanggil API (kuota habis)
-        )
-        self._day = time.strftime("%Y-%m-%d")
-        self._day_count = 0
+        # Budget harian + cooldown ada di DB (bertahan saat restart/client dibuat ulang).
+        self._usage = usage or GeminiUsage()
 
     def fit_budget(self) -> int | None:
         return None
 
-    def _guard_budget(self) -> None:
-        """Cooldown kuota + anggaran harian. Dipanggil sebelum SETIAP request ke API (tanpa memanggil API)."""
-        now = time.monotonic()
-        if now < self._cooldown_until:
-            raise LLMError("quota", retry_after=self._cooldown_until - now)
-        today = time.strftime("%Y-%m-%d")
-        if today != self._day:
-            self._day, self._day_count = today, 0
-        if self._day_count >= self._s.gemini_daily_request_budget:
-            raise LLMError("quota", retry_after=3600.0, detail="daily_budget")
-        self._day_count += 1
+    async def _acquire(self) -> None:
+        """Sebelum SETIAP request yang benar-benar dikirim (termasuk retry): cek cooldown + konsumsi budget.
 
-    def _enter_cooldown(self, exc: BaseException) -> float:
+        Atomik di DB. Penolakan lokal (cooldown / budget habis) melempar LLMError tanpa memanggil API
+        dan tanpa menambah hitungan.
+        """
+        await asyncio.to_thread(
+            self._usage.acquire,
+            self.name,
+            self.model,
+            self._s.gemini_daily_request_budget,
+        )
+
+    async def _enter_cooldown(self, exc: BaseException) -> float:
         delay = retry_delay_sec(exc) if isinstance(exc, errors.APIError) else None
         wait = delay if delay is not None else self._s.gemini_quota_cooldown_sec
-        self._cooldown_until = time.monotonic() + wait
-        return wait
+        try:
+            return await asyncio.to_thread(
+                self._usage.set_cooldown, self.name, self.model, wait
+            )
+        except Exception:
+            logger.warning(
+                "cooldown kuota gagal disimpan; hanya berlaku untuk respons ini",
+                exc_info=True,
+            )
+            return wait
 
     def _models(self) -> Any:
         if self._client is None:
@@ -175,9 +182,9 @@ class GeminiClient:
             getattr(exc, "code", None),
         )
 
-    def _fail(self, exc: BaseException, reason: str) -> LLMError:
+    async def _fail(self, exc: BaseException, reason: str) -> LLMError:
         if reason == "quota":
-            wait = self._enter_cooldown(exc)
+            wait = await self._enter_cooldown(exc)
             logger.warning(
                 "gemini kuota habis: cooldown %.0f dtk (tanpa memanggil API)", wait
             )
@@ -185,8 +192,8 @@ class GeminiClient:
         return LLMError(reason)
 
     async def _retry(self, call: Callable[[], Awaitable[T]]) -> T:
-        self._guard_budget()
         for attempt in range(MAX_RETRIES + 1):
+            await self._acquire()
             try:
                 return await call()
             except LLMError:
@@ -195,7 +202,7 @@ class GeminiClient:
                 reason, retryable = classify(exc)
                 self._log_failure("generate", exc, reason, retryable, attempt)
                 if not retryable or attempt >= MAX_RETRIES:
-                    raise self._fail(exc, reason) from None
+                    raise await self._fail(exc, reason) from None
                 await self._backoff(attempt)
         raise LLMError("upstream_error")  # pragma: no cover
 
@@ -248,10 +255,10 @@ class GeminiClient:
             automatic_function_calling=_NO_AFC,
         )
         info = info if info is not None else StreamInfo()
-        self._guard_budget()
         yielded = False
         n_deltas = n_chars = 0
         for attempt in range(MAX_RETRIES + 1):
+            await self._acquire()
             try:
                 it = await self._open_stream(cfg, turns)
                 last_finish: str | None = None
@@ -306,5 +313,5 @@ class GeminiClient:
                 self._log_failure("stream", exc, reason, retryable, attempt)
                 # Sesudah ada delta terkirim, retry akan menduplikasi teks: langsung gagal.
                 if yielded or not retryable or attempt >= MAX_RETRIES:
-                    raise self._fail(exc, reason) from None
+                    raise await self._fail(exc, reason) from None
                 await self._backoff(attempt)
