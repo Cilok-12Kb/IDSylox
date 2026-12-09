@@ -299,7 +299,6 @@ export interface SensorStatus {
 export interface UserProfile {
   name: string
   email: string
-  role: 'admin' | 'analyst'
 }
 
 export interface NotificationItem {
@@ -481,5 +480,4 @@ export interface User {
   id: string
   name: string
   email: string
-  role: 'admin' | 'analyst'
 }

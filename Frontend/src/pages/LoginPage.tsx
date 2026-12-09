@@ -139,7 +139,7 @@ export function LoginPage() {
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
-            <p className="mt-5 text-center text-xs text-muted">Accounts are created by an administrator.</p>
+            <p className="mt-5 text-center text-xs text-muted">Accounts are created via the IDSylox CLI (scripts/create_user.py).</p>
           </div>
           <p className="num mt-4 text-center text-xs text-dim">Lab environment · v{pkg.version}</p>
         </div>

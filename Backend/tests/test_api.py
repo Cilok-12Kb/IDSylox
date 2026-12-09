@@ -1,12 +1,13 @@
-"""Test API: Origin/CSRF, RBAC, pagination, detail alert, asisten, halaman Model (artefak asli)."""
+"""Test API: Origin/CSRF, pagination, detail alert, asisten, halaman Model (artefak asli)."""
 from __future__ import annotations
 
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
-from tests.conftest import ORIGIN
+from tests.conftest import ANALYST, ORIGIN
 
 CLASS_NAMES = ["Benign", "Analysis", "Backdoor", "DoS", "Exploits", "Fuzzers", "Generic",
                "Reconnaissance", "Shellcode", "Worms"]
@@ -24,13 +25,29 @@ def test_dev_allows_own_origin_for_swagger(analyst: TestClient) -> None:
     assert analyst.patch("/api/alerts/alert-0001", json={"status": "new"}, headers=own).status_code == 200
 
 
-def test_rbac_settings_admin_only(analyst: TestClient, admin: TestClient) -> None:
-    r = analyst.put("/api/settings", json={"confidenceThreshold": 0.8}, headers=ORIGIN)
-    assert r.status_code == 403 and r.json() == {"detail": "Admin role required"}
+def test_settings_update_needs_password_confirmation(analyst: TestClient) -> None:
+    body = {"confidenceThreshold": 0.8}
+    assert analyst.put("/api/settings", json=body, headers=ORIGIN).status_code == 403
+    bad = analyst.put("/api/settings", json=body, headers={**ORIGIN, "X-Confirm-Password": "wrong-password"})
+    assert bad.status_code == 403 and bad.json() == {"detail": "Password confirmation failed"}
     assert analyst.get("/api/settings").status_code == 200
-    ok = admin.put("/api/settings", json={"confidenceThreshold": 0.8}, headers=ORIGIN)
+    ok = analyst.put("/api/settings", json=body, headers={**ORIGIN, "X-Confirm-Password": ANALYST[1]})
     assert ok.status_code == 200 and ok.json()["confidenceThreshold"] == 0.8
-    assert admin.put("/api/settings", json={"confidenceThreshold": 0.7}, headers=ORIGIN).status_code == 200
+    analyst.put("/api/settings", json={"confidenceThreshold": 0.7}, headers={**ORIGIN, "X-Confirm-Password": ANALYST[1]})
+
+
+def test_settings_confirmation_rate_limited_and_audited(analyst: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level("INFO", logger="idsylox.audit")
+    hdr = {**ORIGIN, "X-Confirm-Password": "wrong-password"}
+    codes = [analyst.put("/api/settings", json={"theme": "dark"}, headers=hdr).status_code for _ in range(6)]
+    assert codes == [403] * 5 + [429]
+    msgs = [r.getMessage() for r in caplog.records if r.name == "idsylox.audit"]
+    assert len(msgs) == 6 and all("action=settings.update" in m for m in msgs)
+    assert not any("wrong-password" in m or ANALYST[1] in m for m in msgs)
+
+
+def test_me_has_no_role(analyst: TestClient) -> None:
+    assert set(analyst.get("/api/auth/me").json()) == {"id", "name", "email"}
 
 
 def test_pagination_limits(analyst: TestClient) -> None:

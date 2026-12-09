@@ -1,4 +1,4 @@
-"""Dependency FastAPI: sesi, RBAC, proteksi Origin."""
+"""Dependency FastAPI: sesi dan proteksi Origin."""
 from __future__ import annotations
 
 from typing import Annotated
@@ -47,12 +47,5 @@ def current_user(
     return user
 
 
-def require_admin(user: Annotated[User, Depends(current_user)]) -> User:
-    if user.role != "admin":
-        raise HTTPException(status_code=403, detail="Admin role required")
-    return user
-
-
 CurrentUser = Annotated[User, Depends(current_user)]
-AdminUser = Annotated[User, Depends(require_admin)]
 DbSession = Annotated[Session, Depends(get_db)]

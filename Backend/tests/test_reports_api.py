@@ -1,4 +1,4 @@
-"""API laporan: buat versi, daftar/filter, metadata, PDF (header keamanan), hapus (admin), anti path traversal."""
+"""API laporan: buat versi, daftar/filter, metadata, PDF (header keamanan), hapus (konfirmasi password), anti path traversal."""
 from __future__ import annotations
 
 import hashlib
@@ -9,9 +9,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.reports.store import FILE_NAME, REPORT_ID, safe_incident_id
-from tests.conftest import ORIGIN
+from tests.conftest import ANALYST, ORIGIN
 
 INC = "INC-0001"
+CONFIRM_OK = {"X-Confirm-Password": ANALYST[1]}
+CONFIRM_BAD = {"X-Confirm-Password": "wrong-password"}
 
 
 def make(c: TestClient, lang: str = "en", incident: str = INC) -> Any:
@@ -64,13 +66,36 @@ def test_list_filters_and_pagination(analyst: TestClient) -> None:
     assert analyst.get("/api/reports?pageSize=101").status_code == 422
 
 
-def test_only_admin_can_delete_and_other_versions_remain(analyst: TestClient, admin: TestClient) -> None:
+def test_delete_needs_password_confirmation_and_other_versions_remain(analyst: TestClient) -> None:
     a, b = make(analyst).json(), make(analyst).json()
-    assert analyst.delete(f"/api/reports/{a['reportId']}", headers=ORIGIN).status_code == 403
-    assert admin.delete(f"/api/reports/{a['reportId']}", headers=ORIGIN).status_code == 204
-    assert analyst.get(f"/api/reports/{a['reportId']}").status_code == 404
+    url = f"/api/reports/{a['reportId']}"
+    assert analyst.delete(url, headers=ORIGIN).status_code == 403
+    bad = analyst.delete(url, headers={**ORIGIN, **CONFIRM_BAD})
+    assert bad.status_code == 403 and bad.json() == {"detail": "Password confirmation failed"}
+    assert analyst.get(url).status_code == 200  # belum terhapus
+    assert analyst.delete(url, headers={**ORIGIN, **CONFIRM_OK}).status_code == 204
+    assert analyst.get(url).status_code == 404
     assert analyst.get(f"/api/reports/{b['reportId']}/pdf").status_code == 200  # versi lain tetap
-    assert admin.delete(f"/api/reports/{a['reportId']}", headers=ORIGIN).status_code == 404
+    assert analyst.delete(url, headers={**ORIGIN, **CONFIRM_OK}).status_code == 404
+
+
+def test_delete_confirmation_is_rate_limited_and_audited(analyst: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    url = f"/api/reports/{make(analyst).json()['reportId']}"
+    caplog.set_level("INFO", logger="idsylox.audit")
+    codes = [analyst.delete(url, headers={**ORIGIN, **CONFIRM_BAD}).status_code for _ in range(6)]
+    assert codes == [403] * 5 + [429]
+    assert analyst.delete(url, headers={**ORIGIN, **CONFIRM_OK}).status_code == 429  # password benar pun diblokir
+    text = "\n".join(r.getMessage() for r in caplog.records if r.name == "idsylox.audit")
+    assert text.count("action=report.delete") == 7 and "outcome=denied" in text and "outcome=rate_limited" in text
+    assert url.rsplit("/", 1)[1] in text and ANALYST[1] not in text and "wrong-password" not in text
+
+
+def test_delete_success_is_audited(analyst: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    rid = make(analyst).json()["reportId"]
+    caplog.set_level("INFO", logger="idsylox.audit")
+    assert analyst.delete(f"/api/reports/{rid}", headers={**ORIGIN, **CONFIRM_OK}).status_code == 204
+    msgs = [r.getMessage() for r in caplog.records if r.name == "idsylox.audit"]
+    assert len(msgs) == 1 and f"target={rid}" in msgs[0] and "outcome=ok" in msgs[0] and "user=" in msgs[0]
 
 
 @pytest.mark.parametrize("bad", ["..%2F..%2Fsecret", "rpt-../x", "rpt-zzzzzzzzzzzz", "x", "RPT-AAAAAAAAAAAA"])

@@ -54,7 +54,7 @@ export const getSensorStatus = (): Promise<SensorStatus> =>
 export const getCurrentUser = (): Promise<UserProfile> =>
   USE_MOCK
     ? simulate(() => currentUser)
-    : request<UserProfile>('/auth/me').then(({ name, email, role }) => ({ name, email, role }))
+    : request<UserProfile>('/auth/me').then(({ name, email }) => ({ name, email }))
 
 /** GET /notifications */
 export const getNotifications = (): Promise<NotificationItem[]> =>

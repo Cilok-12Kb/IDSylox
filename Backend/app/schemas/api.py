@@ -8,7 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field
 AlertStatus = Literal["new", "investigating", "resolved", "false_positive"]
 IncidentStatus = Literal["open", "investigating", "mitigated", "closed"]
 Severity = Literal["critical", "high", "medium", "low"]
-Role = Literal["admin", "analyst"]
 
 
 class LoginBody(BaseModel):
@@ -21,7 +20,6 @@ class UserOut(BaseModel):
     id: str
     name: str
     email: str
-    role: Role
 
 
 class AlertPatch(BaseModel):

@@ -6,7 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.config import Settings, get_settings
-from app.core.deps import AdminUser, CurrentUser
+from app.core.confirm import ConfirmHeader, audit, confirm_password
+from app.core.deps import CurrentUser
 from app.ml.artifacts import ArtifactError
 from app.mocks import infra, views
 from app.mocks.lab import INTERFACE_OPTIONS
@@ -84,8 +85,11 @@ def get_app_settings(_: CurrentUser, s: Store, cfg: Annotated[Settings, Depends(
 
 @router.put("/settings", tags=["settings"])
 def put_app_settings(
-    body: SettingsUpdate, _: AdminUser, s: Store, cfg: Annotated[Settings, Depends(get_settings)]
+    body: SettingsUpdate, user: CurrentUser, confirm: ConfirmHeader, s: Store,
+    cfg: Annotated[Settings, Depends(get_settings)],
 ) -> Json:
+    confirm_password(user, confirm, "settings.update", "settings")
+    audit(user.id, "settings.update", "settings", "ok")
     with s.lock:
         data = body.model_dump(exclude_none=True, exclude={"geminiApiKey"})  # key hanya dari env di B1
         s.settings.update(data)

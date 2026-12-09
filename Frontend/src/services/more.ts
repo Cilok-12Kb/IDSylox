@@ -13,7 +13,7 @@ import { modelInfo } from '../mocks/model'
 import { buildTopology } from '../mocks/network'
 import { interfaceOptions, settingsStore } from '../mocks/settings'
 import { simulate } from './api'
-import { USE_MOCK, request } from './http'
+import { USE_MOCK, confirmHeader, request } from './http'
 
 /** GET /health: model state and data source (replay | mock). */
 export const getHealth = (): Promise<HealthInfo> =>
@@ -60,11 +60,11 @@ export const getSettings = (): Promise<SettingsData> =>
     : request<SettingsData>('/settings')
 
 /**
- * PUT /settings (admin only). `geminiApiKey` is write-only: it is sent once and only
+ * PUT /settings. Needs the current password (X-Confirm-Password header). `geminiApiKey` is write-only: it is sent once and only
  * `geminiKeyConfigured` comes back. Never persist it in the browser.
  */
-export const updateSettings = async (update: SettingsUpdate): Promise<AppSettings> => {
-  if (!USE_MOCK) return request<AppSettings>('/settings', { method: 'PUT', body: update })
+export const updateSettings = async (update: SettingsUpdate, password: string): Promise<AppSettings> => {
+  if (!USE_MOCK) return request<AppSettings>('/settings', { method: 'PUT', body: update, headers: confirmHeader(password) })
   return simulate(() => {
     const { geminiApiKey, ...rest } = update
     Object.assign(settingsStore, rest)

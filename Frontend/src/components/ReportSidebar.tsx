@@ -1,10 +1,11 @@
-import { Check, Copy, RefreshCw } from 'lucide-react'
+import { Check, Copy, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ReportKindBadge } from './ReportBadges'
 import { formatBytes, formatWhen } from '../utils/format'
-import { Card, SeverityBadge } from './ui'
-import { createReport } from '../services'
+import { ConfirmPasswordDialog } from './ConfirmPasswordDialog'
+import { Card, GlassButton, SeverityBadge } from './ui'
+import { createReport, deleteReport } from '../services'
 import type { Severity } from '../types'
 import type { ReportDetail, ReportLanguage } from '../types/reports'
 import { fallbackText } from '../utils/fallbackReasons'
@@ -102,12 +103,37 @@ function Regenerate({ d }: { d: ReportDetail }) {
   )
 }
 
+function DeleteReport({ d }: { d: ReportDetail }) {
+  const nav = useNavigate()
+  const [open, setOpen] = useState(false)
+  return (
+    <Card title="Delete report">
+      <p className="mb-2 text-xs text-muted">Removes only this version ({`v${d.version}`}). Your password is required.</p>
+      <GlassButton variant="danger" className="w-full" onClick={() => setOpen(true)}><Trash2 size={16} aria-hidden />Delete this version</GlassButton>
+      {open && (
+        <ConfirmPasswordDialog
+          title={`Delete ${d.incidentId} v${d.version}`}
+          description="This permanently deletes this report version. Other versions are kept."
+          confirmLabel="Delete"
+          danger
+          onConfirm={async (password) => {
+            await deleteReport(d.reportId, password)
+            nav('/reports')
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </Card>
+  )
+}
+
 export function ReportSidebar({ d }: { d: ReportDetail }) {
   return (
     <aside className="space-y-4">
       <Details d={d} />
       <Versions d={d} />
       <Regenerate d={d} />
+      <DeleteReport d={d} />
     </aside>
   )
 }

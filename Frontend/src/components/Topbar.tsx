@@ -104,7 +104,7 @@ function ProfileMenu() {
         </span>
         <span className="hidden text-left leading-tight md:block">
           <span className="block font-medium">{user.name}</span>
-          <span className="block text-xs capitalize text-muted">{user.role}</span>
+          <span className="block max-w-40 truncate text-xs text-muted">{user.email}</span>
         </span>
       </button>
       {open && (
@@ -112,7 +112,6 @@ function ProfileMenu() {
           <div className="border-b border-line px-4 py-3">
             <p className="font-medium">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
-            <span className="mt-2 inline-block rounded-full bg-active px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-fg-2">{user.role}</span>
           </div>
           <button type="button" role="menuitem" onClick={() => void signOut()} className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-fg-2 hover:bg-hover hover:text-fg">
             <LogOut size={16} aria-hidden /> Sign out

@@ -50,13 +50,17 @@ interface RequestOptions {
   body?: unknown
   /** For auth endpoints: a 401 is an expected answer, not an expired session. */
   skipUnauthorized?: boolean
+  headers?: Record<string, string>
 }
+
+/** Sensitive actions (save Settings, delete report) re-send the current password in this header. */
+export const confirmHeader = (password: string): Record<string, string> => ({ 'X-Confirm-Password': password })
 
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}${buildQuery(opts.query)}`, {
     method: opts.method ?? 'GET',
     credentials: 'include',
-    headers: opts.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: { ...(opts.body === undefined ? {} : { 'Content-Type': 'application/json' }), ...opts.headers },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
   })
   if (res.status === 401 && !opts.skipUnauthorized) handleUnauthorized()

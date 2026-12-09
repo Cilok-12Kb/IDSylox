@@ -30,7 +30,7 @@ def _client_ip(request: Request) -> str:
 
 
 def _user_out(u: User) -> UserOut:
-    return UserOut(id=u.id, name=u.name, email=u.email, role=u.role)  # type: ignore[arg-type]
+    return UserOut(id=u.id, name=u.name, email=u.email)
 
 
 @router.post("/login", response_model=UserOut)

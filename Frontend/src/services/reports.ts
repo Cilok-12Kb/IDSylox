@@ -1,7 +1,7 @@
 import type { Page } from '../types'
 import type { ReportDetail, ReportLanguage, ReportMetaItem, ReportQuery } from '../types/reports'
 import { simulate } from './api'
-import { API_URL, ApiError, USE_MOCK, handleUnauthorized, request } from './http'
+import { API_URL, ApiError, USE_MOCK, confirmHeader, handleUnauthorized, request } from './http'
 
 /** Mock mode keeps the UI usable without a backend; the PDF bytes below are a tiny valid one-page document. */
 const MOCK_REPORTS: ReportMetaItem[] = []
@@ -58,6 +58,6 @@ export async function fetchReportPdf(reportId: string, signal?: AbortSignal): Pr
   return res.blob()
 }
 
-/** DELETE /reports/{id} — admin only. */
-export const deleteReport = (reportId: string): Promise<void> =>
-  USE_MOCK ? simulate(() => undefined) : request<void>(`/reports/${encodeURIComponent(reportId)}`, { method: 'DELETE' })
+/** DELETE /reports/{id} — needs the current password (X-Confirm-Password). */
+export const deleteReport = (reportId: string, password: string): Promise<void> =>
+  USE_MOCK ? simulate(() => undefined) : request<void>(`/reports/${encodeURIComponent(reportId)}`, { method: 'DELETE', headers: confirmHeader(password) })

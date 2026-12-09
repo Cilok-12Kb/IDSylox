@@ -24,6 +24,7 @@ os.environ.update({
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.confirm import confirm_limiter
 from app.core.security import hash_password
 from app.db.models import User
 from app.db.session import get_session_factory, init_db
@@ -39,8 +40,8 @@ ANALYST = ("analyst@test.local", "analyst-password-123")
 def _users() -> None:
     init_db()
     with get_session_factory()() as db:
-        db.add(User(email=ADMIN[0], name="Test Admin", role="admin", password_hash=hash_password(ADMIN[1])))
-        db.add(User(email=ANALYST[0], name="Test Analyst", role="analyst", password_hash=hash_password(ANALYST[1])))
+        db.add(User(email=ADMIN[0], name="Test Admin", password_hash=hash_password(ADMIN[1])))
+        db.add(User(email=ANALYST[0], name="Test Analyst", password_hash=hash_password(ANALYST[1])))
         db.commit()
 
 
@@ -51,6 +52,7 @@ def _reset_limiter() -> None:
     from app.llm.state import answers, last_error
 
     limiter.reset()
+    confirm_limiter.reset()
     assistant_limiter.reset()
     histories.clear()
     answers.clear()

@@ -11,7 +11,6 @@ export const sensor: SensorStatus = {
 export const currentUser: UserProfile = {
   name: 'Demo Analyst',
   email: 'analyst@idsylox.local',
-  role: 'admin',
 }
 
 export const notifications: NotificationItem[] = incidents.slice(0, 5).map((inc, i) => ({

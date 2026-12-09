@@ -1,4 +1,4 @@
-"""Laporan insiden sebagai PDF: buat (LLM/template) + versi, daftar, metadata, unduh, hapus (admin)."""
+"""Laporan insiden sebagai PDF: buat (LLM/template) + versi, daftar, metadata, unduh, hapus (konfirmasi password)."""
 from __future__ import annotations
 
 from typing import Annotated, Any, Literal
@@ -8,7 +8,8 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app.core.config import Settings, get_settings
-from app.core.deps import AdminUser, CurrentUser
+from app.core.confirm import ConfirmHeader, audit, confirm_password
+from app.core.deps import CurrentUser
 from app.reports.service import create_incident_report
 from app.reports.store import ReportStore, get_report_store
 from app.routers.common import Json, Store, paginate
@@ -74,7 +75,10 @@ def report_pdf(report_id: str, _: CurrentUser, cfg: Cfg, download: bool = False)
 
 
 @router.delete("/reports/{report_id}", status_code=204)
-def delete_report(report_id: str, _: AdminUser, cfg: Cfg) -> Response:
+def delete_report(report_id: str, user: CurrentUser, confirm: ConfirmHeader, cfg: Cfg) -> Response:
+    confirm_password(user, confirm, "report.delete", report_id)
     if not _store(cfg).delete(report_id):
+        audit(user.id, "report.delete", report_id, "not_found")
         raise HTTPException(status_code=404, detail="Report not found")
+    audit(user.id, "report.delete", report_id, "ok")
     return Response(status_code=204)

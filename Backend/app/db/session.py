@@ -9,6 +9,7 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
+from app.db.migrate import drop_user_role
 from app.db.models import Base
 
 
@@ -21,7 +22,9 @@ def get_engine() -> Engine:
 
 
 def init_db() -> None:
-    Base.metadata.create_all(get_engine())
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    drop_user_role(engine)
 
 
 def get_session_factory() -> sessionmaker[Session]:

@@ -118,7 +118,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.origins,  # tepat, bukan "*"
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "X-Confirm-Password"],
     )
     api = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
 

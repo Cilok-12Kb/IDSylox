@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import pkg from '../../package.json'
 import { ApiKeyField } from '../components/ApiKeyField'
 import { AssistantStatusCard } from '../components/AssistantStatusCard'
+import { ConfirmPasswordDialog } from '../components/ConfirmPasswordDialog'
 import { Logo } from '../components/Logo'
 import { Toggle } from '../components/Toggle'
 import { usePreference, useSystemReducedMotion } from '../theme/usePreferences'
@@ -16,7 +17,7 @@ export function SettingsPage() {
   const [data, setData] = useState<SettingsData | null>(null)
   const [draft, setDraft] = useState<AppSettings | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [apiKey, setApiKey] = useState('')
   const [solid, setSolid] = usePreference('solidSurfaces')
@@ -42,25 +43,19 @@ export function SettingsPage() {
   const setNotif = (k: keyof AppSettings['notifications'], v: boolean) =>
     setDraft({ ...draft, notifications: { ...draft.notifications, [k]: v } })
 
-  const save = async () => {
-    setSaving(true)
-    setNotice(null)
-    try {
-      const saved = await updateSettings({
-        monitoredInterface: draft.monitoredInterface,
-        confidenceThreshold: draft.confidenceThreshold,
-        notifications: draft.notifications,
-        theme: draft.theme,
-        ...(apiKey.trim() ? { geminiApiKey: apiKey.trim() } : {}),
-      })
-      setApiKey('') // never keep the secret in the browser after sending it
-      setDraft(saved)
-      setNotice('Settings saved (mock).')
-    } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Failed to save.')
-    } finally {
-      setSaving(false)
-    }
+  // Called by the password dialog: errors propagate so the dialog stays open and shows them.
+  const save = async (password: string) => {
+    const saved = await updateSettings({
+      monitoredInterface: draft.monitoredInterface,
+      confidenceThreshold: draft.confidenceThreshold,
+      notifications: draft.notifications,
+      theme: draft.theme,
+      ...(apiKey.trim() ? { geminiApiKey: apiKey.trim() } : {}),
+    }, password)
+    setApiKey('') // never keep the secret in the browser after sending it
+    setDraft(saved)
+    setNotice('Settings saved.')
+    setConfirming(false)
   }
 
   return (
@@ -130,9 +125,12 @@ export function SettingsPage() {
       </Card>
 
       <div className="flex items-center gap-3">
-        <button type="button" disabled={saving} onClick={() => void save()} className="min-h-11 btn-primary rounded-ctl px-5 font-medium disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
+        <button type="button" onClick={() => { setNotice(null); setConfirming(true) }} className="min-h-11 btn-primary rounded-ctl px-5 font-medium">Save changes</button>
         {notice && <p role="status" className="text-ok-fg">{notice}</p>}
       </div>
+      {confirming && (
+        <ConfirmPasswordDialog title="Save settings" description="Enter your password to save these changes." confirmLabel="Save changes" onConfirm={save} onClose={() => setConfirming(false)} />
+      )}
     </div>
   )
 }

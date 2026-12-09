@@ -1,4 +1,4 @@
-﻿"""Test autentikasi: login, password salah, proteksi endpoint, rate limit, logout."""
+"""Test autentikasi: login, password salah, proteksi endpoint, rate limit, logout."""
 from __future__ import annotations
 
 import pytest
@@ -24,7 +24,7 @@ def test_health_open(anon: TestClient) -> None:
 def test_login_success_sets_httponly_cookie(anon: TestClient) -> None:
     r = _login(anon, ANALYST[1])
     assert r.status_code == 200
-    assert set(r.json()) == {"id", "name", "email", "role"} and r.json()["role"] == "analyst"
+    assert set(r.json()) == {"id", "name", "email"}
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=strict" in cookie and "max-age=28800" in cookie
     assert anon.get("/api/auth/me").json()["email"] == ANALYST[0]
