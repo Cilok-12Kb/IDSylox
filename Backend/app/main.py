@@ -31,6 +31,7 @@ from app.services.alert_repo import AlertRepo
 from app.services.alert_writer import AlertWriter
 from app.services.live import LiveHub, ReplayFeeder
 from app.services.model_info import validate_dataset_info
+from app.services.replay_resume import plan_resume
 from app.services.replay_source import load_replay, resolve_replay_path
 from app.services.replay_store import SOURCE_LABEL, ReplayStore
 
@@ -58,10 +59,22 @@ async def _start_replay(app: FastAPI, settings: Settings) -> None:
     writer.start()
     app.state.alert_writer = writer
     loaded = await asyncio.to_thread(store.hydrate, 5000)  # SEBELUM prefill
-    feeder = ReplayFeeder(
-        store, info, runtime.pipeline, app.state.hub, settings.replay_interval_sec
+    plan = await asyncio.to_thread(
+        plan_resume, repo, path, settings.replay_seed, settings.replay_reset_on_start
     )
-    await feeder.prefill()
+    feeder = ReplayFeeder(
+        store,
+        info,
+        runtime.pipeline,
+        app.state.hub,
+        settings.replay_interval_sec,
+        start=plan.start,
+    )
+    if plan.reason == "resumed":
+        # Lanjut dari posisi tersimpan: TANPA prefill ulang baris yang sudah diproses.
+        pass
+    else:  # mulai dari awal (baru / reset / CSV berganti): prefill seperti biasa
+        await feeder.prefill()
     app.state.store = store
     app.state.live_info = {
         "file": path.name,
@@ -72,6 +85,8 @@ async def _start_replay(app: FastAPI, settings: Settings) -> None:
         "label": SOURCE_LABEL,
         "seed": settings.replay_seed,
     }
+    app.state.replay_plan = plan
+    app.state.feeder = feeder
     app.state.feeder_task = asyncio.create_task(feeder.run(), name="replay-feeder")
     logger.info(
         "alert dimuat dari DB: %d (lanjut dari alert_seq=%d)", loaded, store.alert_seq

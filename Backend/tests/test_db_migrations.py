@@ -30,6 +30,7 @@ NEW_TABLES = {
     "llm_cooldown",
     "counters",
     "traffic_buckets",
+    "traffic_class_buckets",
 }
 USER_ROW = (
     "INSERT INTO users (id,email,name,password_hash,created_at) "
@@ -49,7 +50,7 @@ def test_fresh_db_gets_all_tables(engine: Engine) -> None:
     assert NEW_TABLES | {"users", "alembic_version"} <= tables
     with engine.connect() as c:
         version = c.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert version == "0004"
+    assert version == "0005"
 
 
 def test_migration_matches_orm_models(engine: Engine) -> None:

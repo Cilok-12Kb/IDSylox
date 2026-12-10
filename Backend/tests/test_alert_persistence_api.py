@@ -31,11 +31,16 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("REPLAY_INTERVAL_SEC", "50")
     monkeypatch.setenv("ALERT_RETENTION_DAYS", "0")
     monkeypatch.setenv("ALERT_MAX_ROWS", "0")
+    monkeypatch.setenv(
+        "REPLAY_RESET_ON_START", "false"
+    )  # restart = lanjut dari posisi tersimpan
     get_settings.cache_clear()
     with get_engine().begin() as c:
-        for t in ("alerts", "flows"):
+        for t in ("alerts", "flows", "traffic_buckets", "traffic_class_buckets"):
             c.execute(text(f"DELETE FROM {t}"))
-        c.execute(text("DELETE FROM counters WHERE name IN ('alert_seq','flow_seq')"))
+        c.execute(
+            text("DELETE FROM counters WHERE name LIKE '%seq' OR name LIKE 'replay_%'")
+        )
     try:
         yield
     finally:
@@ -59,13 +64,19 @@ def test_alerts_survive_restart_and_ids_continue(env: None) -> None:
     assert stored == flows == len(first)  # flush saat shutdown: tidak ada yang hilang
     top = max(int(a["id"].split("-")[1]) for a in first)
 
-    second = run_once()  # "restart"
+    second = (
+        run_once()
+    )  # "restart": replay melanjutkan posisi (B4.4b), tanpa prefill ulang
     ids2 = {a["id"] for a in second}
-    assert {a["id"] for a in first} <= ids2  # alert lama muncul lagi dengan ID sama
-    new = ids2 - {a["id"] for a in first}
-    assert new and all(
-        int(i.split("-")[1]) > top for i in new
-    )  # ID baru lanjut, tidak bentrok
+    assert ids2 == {
+        a["id"] for a in first
+    }  # alert lama kembali dengan ID sama, tidak ada dobel
+    with get_engine().connect() as c:
+        assert c.execute(text("SELECT COUNT(*) FROM alerts")).scalar() == len(first)
+        seq = c.execute(
+            text("SELECT value FROM counters WHERE name='alert_seq'")
+        ).scalar()
+    assert seq == top  # ID berikutnya = top + 1: berlanjut, tidak bentrok
 
 
 def test_alert_status_survives_restart(env: None) -> None:

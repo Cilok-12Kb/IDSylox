@@ -77,6 +77,7 @@ class Flow(Base):
     __table_args__ = (
         Index("ix_flows_timestamp", "timestamp"),
         Index("ix_flows_src_ip", "src_ip"),
+        Index("ix_flows_predicted_class", "predicted_class"),
     )
 
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
@@ -143,9 +144,12 @@ class Alert(Base):
     __tablename__ = "alerts"
     __table_args__ = (
         Index("ix_alerts_timestamp", "timestamp"),
-        Index("ix_alerts_status", "status"),
-        Index("ix_alerts_severity", "severity"),
-        Index("ix_alerts_attack_class", "attack_class"),
+        Index("ix_alerts_status_ts", "status", "timestamp"),
+        Index("ix_alerts_severity_ts", "severity", "timestamp"),
+        Index("ix_alerts_class_ts", "attack_class", "timestamp"),
+        Index("ix_alerts_created_at", "created_at"),
+        Index("ix_alerts_confidence", "confidence"),
+        Index("ix_alerts_dst_port", "dst_port"),
         Index("ix_alerts_src_ip", "src_ip"),
         Index("ix_alerts_incident_id", "incident_id"),
         Index("ix_alerts_flow_id", "flow_id"),
@@ -311,3 +315,13 @@ class TrafficBucket(Base):
     malicious: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     bytes_total: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     alerts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class TrafficClassBucket(Base):
+    """Jumlah flow per (menit UTC, kelas prediksi) untuk SEMUA flow (termasuk Benign); dipangkas > 24 jam."""
+
+    __tablename__ = "traffic_class_buckets"
+
+    minute: Mapped[str] = mapped_column(String(20), primary_key=True)
+    attack_class: Mapped[str] = mapped_column(String(40), primary_key=True)
+    flows: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

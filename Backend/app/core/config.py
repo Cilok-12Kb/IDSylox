@@ -69,6 +69,8 @@ class Settings(BaseSettings):
     replay_csv: str = ""
     replay_interval_sec: float = Field(default=3.0, gt=0)
     replay_seed: int = 42
+    # True = replay mulai dari baris pertama CSV (ID alert/flow tetap berlanjut). False = lanjut dari posisi tersimpan.
+    replay_reset_on_start: bool = False
     # Retensi alert yang dipersistenkan (B4.4a). 0 = tanpa batas. Alert yang dirujuk laporan/insiden tidak dihapus.
     alert_retention_days: int = Field(default=7, ge=0)
     alert_max_rows: int = Field(default=20000, ge=0)

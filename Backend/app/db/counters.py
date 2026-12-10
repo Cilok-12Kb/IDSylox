@@ -47,3 +47,13 @@ def add(session: Session, name: str, amount: int) -> None:
     session.execute(
         update(Counter).where(Counter.name == name).values(value=Counter.value + amount)
     )
+
+
+def set_value(session: Session, name: str, value: int) -> None:
+    """Set nilai persis (boleh turun). Hanya untuk posisi/fingerprint replay; ID tidak boleh memakai ini."""
+    stmt = insert(Counter).values(name=name, value=value)
+    session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[Counter.name], set_={"value": stmt.excluded.value}
+        )
+    )

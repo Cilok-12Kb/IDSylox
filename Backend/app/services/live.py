@@ -52,36 +52,47 @@ class ReplayFeeder:
         pipeline: InferencePipeline,
         hub: LiveHub,
         interval_sec: float,
+        start: int = 0,
     ) -> None:
         self.store, self.data, self.pipeline, self.hub = store, data, pipeline, hub
         self.interval = interval_sec
-        self.cursor = 0
+        # Indeks absolut baris yang akan diproses berikutnya (modulo panjang CSV saat dibaca). Posisi yang
+        # DISIMPAN ke DB = posisi ini setelah record-nya ter-flush (diatur lewat cursor di AlertRecord).
+        self.cursor = start
 
-    def _next_index(self) -> int:
+    def _next_index(self) -> tuple[int, int]:
+        """(indeks baris di CSV, posisi absolut sesudahnya). Habis CSV -> berputar dari awal (seperti sebelumnya)."""
         i = self.cursor % len(self.data.rows)
         self.cursor += 1
-        return i
+        return i, self.cursor
 
     async def prefill(self, n: int = PREFILL) -> None:
         """Isi awal: n flow berikutnya, satu batch inferensi, timestamp mundur sejauh interval."""
         n = min(n, len(self.data.rows))
-        idx = [self._next_index() for _ in range(n)]
+        picks = [self._next_index() for _ in range(n)]
+        idx = [i for i, _ in picks]
         result = await self.pipeline.apredict_flows([self.data.rows[i] for i in idx])
         now = datetime.now(UTC)
-        for k, (i, pred) in enumerate(zip(idx, result.predictions, strict=True)):
+        for k, ((i, after), pred) in enumerate(
+            zip(picks, result.predictions, strict=True)
+        ):
             ts = now - timedelta(seconds=self.interval * (n - k))
-            self.store.ingest(self.data.rows[i], self.data.labels[i], pred, ts)
+            self.store.ingest(self.data.rows[i], self.data.labels[i], pred, ts, after)
         await self.store.drain()
         logger.info("replay prefill: %d flow, %d alert", n, len(self.store.alerts))
 
     async def step(self) -> dict[str, Any]:
-        i = self._next_index()
+        i, after = self._next_index()
         result = await self.pipeline.apredict_flows([self.data.rows[i]])
         flow, alert = self.store.ingest(
-            self.data.rows[i], self.data.labels[i], result.predictions[0]
+            self.data.rows[i], self.data.labels[i], result.predictions[0], None, after
         )
-        with self.store.lock:
-            data = views.dashboard(self.store, build_model_info())
+
+        def build() -> dict[str, Any]:  # membaca agregat DB: jangan di event loop
+            with self.store.lock:
+                return views.dashboard(self.store, build_model_info())
+
+        data = await asyncio.to_thread(build)
         payload = {"flow": flow, "alert": alert, "data": data}
         self.hub.publish(payload)
         await (

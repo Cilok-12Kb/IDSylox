@@ -42,18 +42,35 @@ def imbalance_hint(model: Json) -> str:
     )
 
 
+def _top_class(ip: str) -> str:
+    """Kelas serangan paling sering dari `ip` (agregat DB)."""
+    from app.db.session import get_session_factory
+    from app.services.alert_query import top_class_for
+
+    return top_class_for(get_session_factory(), ip)
+
+
 def dashboard(s: MockStore, model: Json) -> Json:
-    """KPI akurasi/latensi/macro-F1/MCC diambil dari artefak model (bukan angka karangan)."""
+    """KPI akurasi/latensi/macro-F1/MCC diambil dari artefak model (bukan angka karangan).
+
+    Store replay yang dipersistenkan: grafik traffic, jumlah per kelas, alert kritis aktif, top attacker/port, dan
+    alert terbaru dihitung di DB (agregat), bukan dari cache memori."""
+    db = s.db_stats() if hasattr(s, "db_stats") else None
     accuracy_pct = model["overall"]["accuracy"] * 100
     latency_ms = model["latency"]["valueMs"]
-    flow_spark = _bucketize([p["benign"] + p["malicious"] for p in s.traffic])
-    atk_spark = _bucketize([p["malicious"] for p in s.traffic])
-    crit_spark = _bucketize([1 if p["malicious"] > 40 else 0 for p in s.traffic])
-    active_crit = [
-        a
-        for a in s.alerts
-        if a["severity"] == "critical" and a["status"] != "false_positive"
-    ]
+    traffic = db["traffic"] if db else s.traffic
+    flow_spark = _bucketize([p["benign"] + p["malicious"] for p in traffic])
+    atk_spark = _bucketize([p["malicious"] for p in traffic])
+    crit_spark = _bucketize([1 if p["malicious"] > 40 else 0 for p in traffic])
+    active_crit_n = (
+        db["activeCritical"]
+        if db
+        else sum(
+            1
+            for a in s.alerts
+            if a["severity"] == "critical" and a["status"] != "false_positive"
+        )
+    )
     kpis = [
         {
             "key": "flows",
@@ -76,7 +93,7 @@ def dashboard(s: MockStore, model: Json) -> Json:
         {
             "key": "critical",
             "label": "Active Critical Alerts",
-            "value": len(active_crit),
+            "value": active_crit_n,
             "decimals": 0,
             "changePct": _change(crit_spark),
             "higherIsWorse": True,
@@ -117,12 +134,13 @@ def dashboard(s: MockStore, model: Json) -> Json:
             "spark": _wobble(latency_ms, 0.5),
         },
     ]
-    dist: dict[str, int] = {}
-    for f in s.flows:
-        dist[f["predictedClass"]] = dist.get(f["predictedClass"], 0) + 1
+    dist: dict[str, int] = dict(db["flowsByClass"]) if db else {}
+    if not db:
+        for f in s.flows:
+            dist[f["predictedClass"]] = dist.get(f["predictedClass"], 0) + 1
     by_src: dict[str, dict[str, int]] = {}
     by_port: dict[int, int] = {}
-    for a in s.alerts:
+    for a in () if db else s.alerts:
         m = by_src.setdefault(a["srcIp"], {})
         m[a["attackClass"]] = m.get(a["attackClass"], 0) + 1
         by_port[a["dstPort"]] = by_port.get(a["dstPort"], 0) + 1
@@ -144,13 +162,23 @@ def dashboard(s: MockStore, model: Json) -> Json:
         ),
         key=lambda x: -x["alerts"],
     )[:5]
+    if db:
+        attackers = [{**a, "topClass": _top_class(a["ip"])} for a in db["topAttackers"]]
+        ports = [
+            {
+                "port": p["port"],
+                "service": lab.L7.get(p["port"], "Unknown"),
+                "alerts": p["alerts"],
+            }
+            for p in db["topPorts"]
+        ]
     return {
         "kpis": kpis,
-        "traffic": s.traffic,
+        "traffic": traffic,
         "classDistribution": [
             {"attackClass": c, "count": dist.get(c, 0)} for c in s.class_names
         ],
-        "recentAlerts": s.alerts[:10],
+        "recentAlerts": db["recent"] if db else s.alerts[:10],
         "topAttackers": attackers,
         "topPorts": ports,
     }

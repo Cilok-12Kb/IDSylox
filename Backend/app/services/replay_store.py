@@ -24,9 +24,15 @@ from app.ml.pipeline import FlowPrediction
 from app.mocks.infra import build_hosts
 from app.mocks.lab import LAB
 from app.mocks.store import MockStore, iso
-from app.services.alert_repo import AlertRepo, active_model_sha256, build_record
+from app.services.alert_repo import (
+    AlertRepo,
+    active_model_sha256,
+    build_record,
+    traffic_only,
+)
 from app.services.replay_source import ReplayData
 from app.services.severity import NO_ALERT, severity_for
+from app.services.traffic import TrafficEvent, minute_key
 
 logger = logging.getLogger("idsylox.replay")
 Json = dict[str, Any]
@@ -166,6 +172,7 @@ class ReplayStore(MockStore):
         ground_truth: str,
         pred: FlowPrediction,
         ts: datetime | None = None,
+        cursor: int | None = None,
     ) -> tuple[Json, Json | None]:
         """Simpan satu flow hasil prediksi; buat alert bila prediksi non-Benign."""
         ts = ts or datetime.now(UTC)
@@ -215,17 +222,29 @@ class ReplayStore(MockStore):
                 flow["inBytes"] + flow["outBytes"],
                 alert is not None,
             )
-            if alert is not None and self.writer is not None:
-                self._pending.append(
-                    build_record(
-                        flow,
-                        alert,
-                        raw,
-                        [float(v) for v in pred.probabilities],
-                        list(pred.warnings),
-                        self.model_sha256,
-                    )
+            if self.writer is not None:
+                event = TrafficEvent(
+                    minute_key(ts),
+                    pred.predicted_class,
+                    pred.predicted_class != "Benign",
+                    flow["inBytes"] + flow["outBytes"],
+                    alert is not None,
                 )
+                if alert is not None:
+                    self._pending.append(
+                        build_record(
+                            flow,
+                            alert,
+                            raw,
+                            [float(v) for v in pred.probabilities],
+                            list(pred.warnings),
+                            self.model_sha256,
+                            event,
+                            cursor,
+                        )
+                    )
+                else:  # Benign: tidak ada baris flow/alert, hanya agregat traffic + posisi
+                    self._pending.append(traffic_only(event, cursor))
             while (
                 len(self.flows) > RING_SIZE
             ):  # ring = cache memori; alert TIDAK dihapus (ada di DB)
@@ -339,3 +358,21 @@ class ReplayStore(MockStore):
             if f["id"] not in seen
         ]
         return (mem + extra)[:limit]
+
+    # ---- dashboard: statistik & grafik dari DB (bukan cache 5000) ----------------------------------
+    def db_stats(self) -> Json | None:
+        """Statistik agregat dari DB, atau None bila tidak ada persistensi (unit test tanpa repo)."""
+        if self.repo is None or self.writer is None:
+            return None
+        from app.db.session import get_session_factory
+        from app.services import alert_query, traffic
+
+        sf = get_session_factory()
+        now = datetime.now(UTC)
+        with sf() as s:
+            series = traffic.read_traffic(s, now)
+            by_class = traffic.read_class_counts(s, now)
+        stats = alert_query.alert_stats(sf)
+        stats["traffic"] = series
+        stats["flowsByClass"] = by_class
+        return stats

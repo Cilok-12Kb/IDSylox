@@ -25,7 +25,9 @@ from sqlalchemy.orm import Session
 from app.db import counters
 from app.db.models import Alert, Flow
 from app.db.session import get_session_factory
+from app.services import traffic
 from app.services.alert_repo import AlertRecord
+from app.services.replay_resume import CURSOR
 from app.services.retention import prune_alerts
 
 logger = logging.getLogger("idsylox.alerts.writer")
@@ -70,6 +72,7 @@ class AlertWriter:
         self._pending: list[AlertRecord] = []
         self._first_at: float | None = None
         self.written = 0
+        self.flushed_cursor: int | None = None
         self.dropped = 0
         self.flushes = 0
         self.last_error: str | None = None
@@ -165,15 +168,26 @@ class AlertWriter:
 
     # ---- thread penulis ----------------------------------------------------------------------------
     def _write_batch(self, batch: list[AlertRecord]) -> tuple[int, list[str]]:
-        flows = [r.flow for r in batch]
-        alerts = [r.alert for r in batch]
+        flows = [r.flow for r in batch if r.flow is not None]
+        alerts = [r.alert for r in batch if r.alert is not None]
+        events = [r.traffic for r in batch if r.traffic is not None]
+        cursors = [r.cursor for r in batch if r.cursor is not None]
         with self._sf() as s:
             s.connection(execution_options=BEGIN_IMMEDIATE)
-            s.execute(insert(Flow), flows)
-            s.execute(insert(Alert), alerts)
-            counters.set_max(s, "alert_seq", max(r.alert_n for r in batch))
-            counters.set_max(s, "flow_seq", max(r.flow_n for r in batch))
+            if flows:
+                s.execute(insert(Flow), flows)
+                s.execute(insert(Alert), alerts)
+                counters.set_max(s, "alert_seq", max(r.alert_n for r in batch))
+                counters.set_max(s, "flow_seq", max(r.flow_n for r in batch))
+            traffic.upsert(s, events)  # agregat per menit: batch yang SAMA dengan alert
+            traffic.prune(s, datetime.now(UTC))
+            if (
+                cursors
+            ):  # posisi hanya maju bersama data yang baru saja ter-flush (atomik)
+                counters.set_value(s, CURSOR, max(cursors))
             s.commit()
+        if cursors:
+            self.flushed_cursor = max(cursors)
         pruned: list[str] = []
         if self._retention_days or self._max_rows:
             incidents = list(self._incidents()) if self._incidents else None

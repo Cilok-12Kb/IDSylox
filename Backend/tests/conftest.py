@@ -23,6 +23,9 @@ os.environ.update(
         "GEMINI_RATE_LIMIT_PER_MIN": "50",  # test tidak boleh bergantung pada nilai di Backend/.env
         "OLLAMA_MODEL": "",
         "LIVE_SOURCE": "mock",  # test replay membuat ReplayStore sendiri
+        # DB test dipakai bersama: tanpa ini posisi replay dari test sebelumnya membuat start berikutnya
+        # "melanjutkan" tanpa prefill. Test resume menimpa dengan REPLAY_RESET_ON_START=false.
+        "REPLAY_RESET_ON_START": "true",
     }
 )
 

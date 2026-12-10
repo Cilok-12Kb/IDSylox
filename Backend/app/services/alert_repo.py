@@ -18,7 +18,7 @@ from sqlalchemy import Integer, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.db import counters
-from app.db.models import Alert, Flow
+from app.db.models import Alert, Counter, Flow
 from app.db.session import get_session_factory
 
 logger = logging.getLogger("idsylox.alerts.repo")
@@ -55,10 +55,12 @@ def seq_of(identifier: str, prefix_len: int) -> int:
 class AlertRecord:
     """Satu alert + flow pemicunya, siap ditulis (kolom DB). Dibuat di event loop, ditulis di thread penulis."""
 
-    flow: Json
-    alert: Json
+    flow: Json | None
+    alert: Json | None
     alert_n: int
     flow_n: int
+    traffic: Any = None  # TrafficEvent: SEMUA flow yang diproses (termasuk Benign)
+    cursor: int | None = None  # indeks absolut baris CSV berikutnya setelah record ini
 
 
 @dataclass
@@ -77,6 +79,8 @@ def build_record(
     probabilities: list[float],
     warnings: list[str],
     model_sha: str | None,
+    traffic: Any = None,
+    cursor: int | None = None,
 ) -> AlertRecord:
     now = datetime.now(UTC)
     clean_raw = {k: v for k, v in raw.items() if k != GROUND_TRUTH_KEY}
@@ -126,7 +130,14 @@ def build_record(
         alert_row,
         seq_of(alert["id"], ALERT_PREFIX_LEN),
         seq_of(flow["id"], FLOW_PREFIX_LEN),
+        traffic,
+        cursor,
     )
+
+
+def traffic_only(traffic: Any, cursor: int | None) -> AlertRecord:
+    """Flow yang diproses tetapi tidak memicu alert (mis. Benign): hanya agregat traffic + posisi."""
+    return AlertRecord(None, None, 0, 0, traffic, cursor)
 
 
 def row_to_alert(r: Alert) -> Json:
@@ -203,6 +214,23 @@ class AlertRepo:
                 ground_truth=row.ground_truth,
                 model_sha256=row.model_sha256,
             )
+
+    def read_resume(self, cursor_name: str, fp_name: str) -> tuple[int, int | None]:
+        """(posisi tersimpan, fingerprint tersimpan atau None bila belum pernah)."""
+        with self._sf() as s:
+            fp = s.scalar(select(Counter.value).where(Counter.name == fp_name))
+            return counters.get_counter(s, cursor_name), (
+                None if fp is None else int(fp)
+            )
+
+    def write_resume(
+        self, cursor_name: str, cursor: int, fp_name: str, fp: int
+    ) -> None:
+        with self._sf() as s:
+            s.connection(execution_options={"sqlite_begin": "IMMEDIATE"})
+            counters.set_value(s, cursor_name, cursor)
+            counters.set_value(s, fp_name, fp)
+            s.commit()
 
     def related(self, src_ip: str, exclude_flow: str, limit: int = 12) -> list[Json]:
         """Flow lain dari sumber yang sama (terbaru dulu) untuk panel 'related'."""
