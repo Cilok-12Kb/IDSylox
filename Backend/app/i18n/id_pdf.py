@@ -89,4 +89,5 @@ FLAGS: dict[str, str] = {
     "pipeline_warnings": "{n} peringatan pipeline: input tidak lengkap/tidak dikenal, sehingga prediksi makin tidak pasti.",
     "ttl": "Fitur dengan gain teratas berbasis TTL; TTL bergantung pada testbed dataset dan bisa tidak berlaku di jaringan lain.",
     "synthetic": "IP dan timestamp adalah nilai tampilan (replay/mock), bukan bukti yang teramati.",
+    "model_mismatch": "Alert ini disimpan oleh versi model yang berbeda dari model aktif; fitur dan citra dihitung ulang dari flow mentah yang tersimpan, jadi gunakan dengan hati-hati.",
 }

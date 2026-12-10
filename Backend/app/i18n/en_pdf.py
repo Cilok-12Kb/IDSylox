@@ -89,4 +89,5 @@ FLAGS: dict[str, str] = {
     "pipeline_warnings": "{n} pipeline warning(s): input was incomplete or unknown, so the prediction is even less certain.",
     "ttl": "Top-gain features are TTL-based; TTL depends on the dataset testbed and may not hold on other networks.",
     "synthetic": "IP addresses and timestamps are display values (replay/mock), not observed evidence.",
+    "model_mismatch": "This alert was stored by a different model version than the active one; features and the image were recomputed from the stored raw flow, so treat them with caution.",
 }

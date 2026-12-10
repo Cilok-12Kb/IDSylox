@@ -74,6 +74,8 @@ def build_reliability(ctx: Json) -> Json:
         flags.append({"code": "ttl", "level": "info", "params": {}})
     if ctx.get("displayFieldsSynthetic"):
         flags.append({"code": "synthetic", "level": "info", "params": {}})
+    if ctx.get("modelMismatch"):
+        flags.append({"code": "model_mismatch", "level": "warn", "params": {}})
     return {
         "metrics": perf,
         "confidence": conf,

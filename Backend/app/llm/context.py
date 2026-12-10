@@ -41,6 +41,12 @@ class StoreLike(Protocol):
     flows: list[Json]
     class_names: list[str]
 
+    def find_alert(self, alert_id: str) -> Json | None: ...
+
+    def find_flow(self, flow_id: str) -> Json | None: ...
+
+    def extra_for(self, flow_id: str) -> Any: ...
+
 
 class PipelineLike(Protocol):
     def explain_heuristic(self, features: Any) -> Json: ...
@@ -192,12 +198,11 @@ def build_alert_context(
     store: StoreLike, alert_id: str, pipeline: PipelineLike | None = None
 ) -> Json | None:
     """None bila alert tidak ada. Store replay -> data asli; store mock -> hanya field yang ada."""
-    alert = next((a for a in store.alerts if a["id"] == alert_id), None)
-    flow = alert and next((f for f in store.flows if f["id"] == alert["flowId"]), None)
+    alert = store.find_alert(alert_id)
+    flow = alert and store.find_flow(alert["flowId"])
     if alert is None or flow is None:
         return None
-    extras = getattr(store, "extras", None)
-    extra = extras.get(flow["id"]) if extras else None
+    extra = store.extra_for(flow["id"])
     art = getattr(store, "art", None)
     source = "replay" if extra is not None else "mock"
     if flow.get("source") == "sensor":
@@ -233,6 +238,12 @@ def build_alert_context(
             {"class": c, "p": round(float(p), 4)} for c, p in pairs
         ]
         ctx["pipelineWarnings"] = list(extra.warnings)
+        stored_sha = getattr(extra, "model_sha256", None)
+        active_sha = getattr(store, "model_sha256", None)
+        if stored_sha and active_sha and stored_sha != active_sha:
+            ctx["modelMismatch"] = (
+                True  # alert disimpan oleh versi model lain; fitur dihitung ulang
+            )
         if pipeline is not None:
             ctx["heuristicContributions"] = _heuristic(extra, art, pipeline)
     return clean_json(ctx)  # type: ignore[no-any-return]

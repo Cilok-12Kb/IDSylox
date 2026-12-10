@@ -109,10 +109,18 @@ def alert_detail(alert_id: str, _: CurrentUser, s: Store) -> Json:
 
 
 @router.patch("/alerts/{alert_id}")
-def patch_alert(alert_id: str, body: AlertPatch, _: CurrentUser, s: Store) -> Json:
+async def patch_alert(
+    alert_id: str, body: AlertPatch, user: CurrentUser, s: Store
+) -> Json:
     with s.lock:
-        a = next((x for x in s.alerts if x["id"] == alert_id), None)
+        a = s.find_alert(alert_id)
         if a is None:
             raise HTTPException(status_code=404, detail=f"Alert {alert_id} not found")
-        a["status"] = body.status
-        return dict(a)
+        a["status"] = body.status  # cache memori (objek yang sama dilihat dashboard/WS)
+        out = dict(a)
+    writer = getattr(s, "writer", None)
+    if (
+        writer is not None
+    ):  # status + status_updated_by + updated_at -> DB (setelah baris alert pasti ada)
+        await writer.set_status(alert_id, body.status, user.id)
+    return out

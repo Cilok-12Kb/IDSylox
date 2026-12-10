@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     replay_csv: str = ""
     replay_interval_sec: float = Field(default=3.0, gt=0)
     replay_seed: int = 42
+    # Retensi alert yang dipersistenkan (B4.4a). 0 = tanpa batas. Alert yang dirujuk laporan/insiden tidak dihapus.
+    alert_retention_days: int = Field(default=7, ge=0)
+    alert_max_rows: int = Field(default=20000, ge=0)
     # Folder PDF laporan (di-ignore git lewat Backend/data/*). Metadata ada di tabel `reports`;
     # index.json lama diimpor sekali saat startup lalu diganti nama menjadi index.json.imported.
     reports_dir: str = "data/reports"

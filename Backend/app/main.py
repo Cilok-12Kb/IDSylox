@@ -19,7 +19,7 @@ from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings, get_settings
 from app.core.deps import check_origin
 from app.core.logging import setup_logging
-from app.db.session import close_db, get_session_factory, init_db
+from app.db.session import checkpoint_wal, close_db, get_session_factory, init_db
 from app.llm.ollama_client import OllamaProvider
 from app.llm.usage import restore_last_error
 from app.ml import artifacts as art
@@ -27,6 +27,8 @@ from app.ml.runtime import runtime
 from app.mocks.store import MockStore
 from app.reports.importer import import_reports_index
 from app.routers import assistant, auth, data, incidents, misc, predict, reports, ws
+from app.services.alert_repo import AlertRepo
+from app.services.alert_writer import AlertWriter
 from app.services.live import LiveHub, ReplayFeeder
 from app.services.model_info import validate_dataset_info
 from app.services.replay_source import load_replay, resolve_replay_path
@@ -43,7 +45,19 @@ async def _start_replay(app: FastAPI, settings: Settings) -> None:
     path, fallback = resolve_replay_path(settings, a)
     info = await asyncio.to_thread(load_replay, path, a, settings.replay_seed, fallback)
     assert runtime.pipeline is not None
-    store = ReplayStore(a, info, settings.replay_seed)
+    repo = AlertRepo()
+    store = ReplayStore(a, info, settings.replay_seed, repo)
+    # Alert/flow dipersistenkan untuk semua sumber selain mock. Penulis batch = satu thread khusus.
+    writer = AlertWriter(
+        retention_days=settings.alert_retention_days,
+        max_rows=settings.alert_max_rows,
+        incidents=lambda: list(store.incidents),
+        on_pruned=store.forget_alerts,
+    )
+    store.writer = writer
+    writer.start()
+    app.state.alert_writer = writer
+    loaded = await asyncio.to_thread(store.hydrate, 5000)  # SEBELUM prefill
     feeder = ReplayFeeder(
         store, info, runtime.pipeline, app.state.hub, settings.replay_interval_sec
     )
@@ -59,6 +73,9 @@ async def _start_replay(app: FastAPI, settings: Settings) -> None:
         "seed": settings.replay_seed,
     }
     app.state.feeder_task = asyncio.create_task(feeder.run(), name="replay-feeder")
+    logger.info(
+        "alert dimuat dari DB: %d (lanjut dari alert_seq=%d)", loaded, store.alert_seq
+    )
     logger.info(
         "replay siap: file=%s baris=%d dilewati=%d distribusi=%s",
         path.name,
@@ -96,6 +113,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.store = MockStore(art.class_names())
     app.state.live_info = None
     app.state.feeder_task = None
+    app.state.alert_writer = None
     try:
         validate_dataset_info()
     except (art.ArtifactError, KeyError, OSError) as exc:
@@ -135,6 +153,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        writer: AlertWriter | None = getattr(app.state, "alert_writer", None)
+        if writer is not None:  # flush terakhir SEBELUM checkpoint WAL dan close_db()
+            await writer.stop()
+            await asyncio.to_thread(checkpoint_wal)
         close_db()  # checkpoint WAL + tutup koneksi; engine dibuat ulang bila dibutuhkan lagi
 
 

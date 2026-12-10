@@ -19,8 +19,8 @@ def build_alert_detail(
     s: MockStore, alert_id: str, feature_names: list[str]
 ) -> Json | None:
     """`feature_names` = urutan fitur sesuai pixelMap frontend (feature_ranking.csv)."""
-    alert = next((a for a in s.alerts if a["id"] == alert_id), None)
-    flow = alert and next((f for f in s.flows if f["id"] == alert["flowId"]), None)
+    alert = s.find_alert(alert_id)
+    flow = alert and s.find_flow(alert["flowId"])
     if not alert or not flow:
         return None
     digits = int("".join(ch for ch in alert["id"] if ch.isdigit()) or 0)

@@ -69,21 +69,27 @@ def init_db() -> None:
     migrate_to_head(get_engine())
 
 
+def checkpoint_wal() -> None:
+    """Checkpoint WAL (TRUNCATE) agar file -wal tidak membesar. Gagal hanya dicatat."""
+    engine = get_engine()
+    database = engine.url.database
+    if engine.dialect.name != "sqlite" or not database or ":memory:" in database:
+        return
+    raw = engine.raw_connection()
+    try:
+        raw.cursor().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    except Exception:  # shutdown tidak boleh gagal karena checkpoint
+        logger.warning("checkpoint WAL gagal", exc_info=True)
+    finally:
+        raw.close()
+
+
 def close_db() -> None:
     """Shutdown: checkpoint WAL lalu tutup semua koneksi. Aman dipanggil berulang."""
     if get_engine.cache_info().currsize == 0:
         return
-    engine = get_engine()
-    database = engine.url.database
-    if engine.dialect.name == "sqlite" and database and ":memory:" not in database:
-        raw = engine.raw_connection()
-        try:
-            raw.cursor().execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        except Exception:  # shutdown tidak boleh gagal karena checkpoint
-            logger.warning("checkpoint WAL gagal saat shutdown", exc_info=True)
-        finally:
-            raw.close()
-    engine.dispose()
+    checkpoint_wal()
+    get_engine().dispose()
     get_engine.cache_clear()
 
 

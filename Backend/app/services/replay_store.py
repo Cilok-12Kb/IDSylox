@@ -1,4 +1,7 @@
-"""Store in-memori untuk mode replay: flow & alert dari pipeline ASLI (ring buffer, DB di B4).
+"""Store untuk mode replay: flow & alert dari pipeline ASLI. Memori = cache cepat untuk UI/WS; DB = sumber kebenaran.
+
+Alert (dan flow pemicunya) ditulis ke DB lewat AlertWriter (batch, thread tersendiri). Ring buffer TIDAK lagi
+menghapus alert: flow lama keluar dari ring, alert-nya tetap ada di DB dan dibaca lewat find_alert/find_flow.
 
 Subclass MockStore hanya agar kompatibel dengan router/view yang sudah ada (flows, alerts, incidents,
 traffic, hosts, settings, lock). Tidak ada data mock di sini.
@@ -21,12 +24,14 @@ from app.ml.pipeline import FlowPrediction
 from app.mocks.infra import build_hosts
 from app.mocks.lab import LAB
 from app.mocks.store import MockStore, iso
+from app.services.alert_repo import AlertRepo, active_model_sha256, build_record
 from app.services.replay_source import ReplayData
 from app.services.severity import NO_ALERT, severity_for
 
 logger = logging.getLogger("idsylox.replay")
 Json = dict[str, Any]
 RING_SIZE = 5000
+MEMORY_ALERTS = 5000  # alert terbaru yang di-cache di memori (sisanya ada di DB)
 SOURCE_LABEL = "Replay (NF-UNSW-NB15-v3 test)"
 PROTOCOLS = {1: "ICMP", 6: "TCP", 17: "UDP"}
 
@@ -40,6 +45,7 @@ class FlowExtra:
     probabilities: list[float]
     warnings: list[str]
     ground_truth: str
+    model_sha256: str | None = None
 
 
 def num(value: str, is_int: bool) -> float | int | str:
@@ -75,7 +81,11 @@ class ReplayStore(MockStore):
     """Menggantikan MockStore saat LIVE_SOURCE=replay."""
 
     def __init__(
-        self, art: PipelineArtifacts, info: ReplayData, seed: int = 42
+        self,
+        art: PipelineArtifacts,
+        info: ReplayData,
+        seed: int = 42,
+        repo: AlertRepo | None = None,
     ) -> None:
         self.art = art
         self.info = info
@@ -98,8 +108,16 @@ class ReplayStore(MockStore):
             },
             "theme": "dark",
         }
-        self._flow_seq = 100_000
-        self.alert_seq = 0
+        self.repo = repo
+        self.writer: Any = (
+            None  # AlertWriter (diset lifespan); None = tanpa persistensi (unit test)
+        )
+        self.model_sha256 = active_model_sha256()
+        # ID dilanjutkan dari DB (max counters/tabel); flow dasar 100000 seperti sebelumnya.
+        a, f = repo.seqs() if repo else (0, 0)
+        self._flow_seq = max(100_000, f)
+        self.alert_seq = a
+        self._pending: list[Any] = []  # AlertRecord menunggu `await drain()`
         minute = self.now.replace(second=0, microsecond=0)
         self.traffic: list[Json] = [
             self._bucket(minute - timedelta(minutes=1439 - i)) for i in range(1440)
@@ -183,7 +201,12 @@ class ReplayStore(MockStore):
             }
             self.flows.insert(0, flow)
             self.extras[fid] = FlowExtra(
-                raw, pred.features, pred.probabilities, pred.warnings, ground_truth
+                raw,
+                pred.features,
+                pred.probabilities,
+                pred.warnings,
+                ground_truth,
+                self.model_sha256,
             )
             alert = self._maybe_alert(flow)
             self._count_traffic(
@@ -192,10 +215,23 @@ class ReplayStore(MockStore):
                 flow["inBytes"] + flow["outBytes"],
                 alert is not None,
             )
-            while len(self.flows) > RING_SIZE:
+            if alert is not None and self.writer is not None:
+                self._pending.append(
+                    build_record(
+                        flow,
+                        alert,
+                        raw,
+                        [float(v) for v in pred.probabilities],
+                        list(pred.warnings),
+                        self.model_sha256,
+                    )
+                )
+            while (
+                len(self.flows) > RING_SIZE
+            ):  # ring = cache memori; alert TIDAK dihapus (ada di DB)
                 old = self.flows.pop()
                 self.extras.pop(old["id"], None)
-                self.alerts = [a for a in self.alerts if a["flowId"] != old["id"]]
+            del self.alerts[MEMORY_ALERTS:]
             return flow, alert
 
     def _maybe_alert(self, flow: Json) -> Json | None:
@@ -225,3 +261,81 @@ class ReplayStore(MockStore):
         self,
     ) -> tuple[Json, Json | None]:  # pragma: no cover - ReplayFeeder yang mengisi
         raise RuntimeError("ReplayStore diisi oleh ReplayFeeder, bukan emit_live()")
+
+    # ---- persistensi ------------------------------------------------------------------------------
+    async def drain(self) -> None:
+        """Serahkan record yang menunggu ke AlertWriter. `await put` = backpressure bila antrean penuh."""
+        if self.writer is None:
+            return
+        pending, self._pending = self._pending, []
+        for rec in pending:
+            await self.writer.put(rec)
+
+    def hydrate(self, limit: int) -> int:
+        """Muat alert terbaru dari DB ke cache memori (flow pemicunya ikut). Dipanggil sebelum prefill."""
+        if self.repo is None:
+            return 0
+        loaded = self.repo.load_recent(limit)
+        with self.lock:
+            known = {a["id"] for a in self.alerts}
+            for a in loaded:
+                if a["id"] in known:
+                    continue
+                self.alerts.append(a)  # terbaru dulu, sama dengan insert(0) saat live
+        return len(loaded)
+
+    def forget_alerts(self, ids: list[str]) -> None:
+        """Sinkronkan cache memori setelah retensi menghapus alert (dipanggil dari thread penulis)."""
+        gone = set(ids)
+        with self.lock:
+            self.alerts = [a for a in self.alerts if a["id"] not in gone]
+
+    # ---- titik baca tunggal: cache memori, lalu DB -----------------------------------------------------
+    def find_alert(self, alert_id: str) -> Json | None:
+        hit = next((a for a in self.alerts if a["id"] == alert_id), None)
+        if hit is not None or self.repo is None:
+            return hit
+        return self.repo.get_alert(alert_id)
+
+    def find_flow(self, flow_id: str) -> Json | None:
+        hit = next((f for f in self.flows if f["id"] == flow_id), None)
+        if hit is not None or self.repo is None:
+            return hit
+        return self.repo.get_flow(flow_id)
+
+    def extra_for(self, flow_id: str) -> FlowExtra | None:
+        """Detail flow: dari memori bila masih ada; kalau tidak, fitur dihitung ulang dari raw_json (DB)
+        lewat InferencePipeline yang sama (hasil identik dengan saat alert dibuat bila modelnya sama)."""
+        hit = self.extras.get(flow_id)
+        if hit is not None or self.repo is None:
+            return hit
+        from app.ml.runtime import runtime  # hindari impor melingkar saat startup
+
+        stored = self.repo.load_stored_flow(flow_id)
+        if stored is None or runtime.pipeline is None:
+            return None
+        pred = runtime.pipeline.predict_flows([stored.raw]).predictions[0]
+        return FlowExtra(
+            stored.raw,
+            pred.features,
+            stored.probabilities,  # probabilitas yang tersimpan (model saat alert dibuat)
+            stored.warnings,
+            stored.ground_truth or "",
+            stored.model_sha256,
+        )
+
+    def related_flows(self, flow: Json, limit: int = 12) -> list[Json]:
+        mem = [
+            f
+            for f in self.flows
+            if f["srcIp"] == flow["srcIp"] and f["id"] != flow["id"]
+        ][:limit]
+        if len(mem) >= limit or self.repo is None:
+            return mem
+        seen = {f["id"] for f in mem}
+        extra = [
+            f
+            for f in self.repo.related(flow["srcIp"], flow["id"], limit)
+            if f["id"] not in seen
+        ]
+        return (mem + extra)[:limit]

@@ -71,6 +71,7 @@ class ReplayFeeder:
         for k, (i, pred) in enumerate(zip(idx, result.predictions, strict=True)):
             ts = now - timedelta(seconds=self.interval * (n - k))
             self.store.ingest(self.data.rows[i], self.data.labels[i], pred, ts)
+        await self.store.drain()
         logger.info("replay prefill: %d flow, %d alert", n, len(self.store.alerts))
 
     async def step(self) -> dict[str, Any]:
@@ -83,6 +84,9 @@ class ReplayFeeder:
             data = views.dashboard(self.store, build_model_info())
         payload = {"flow": flow, "alert": alert, "data": data}
         self.hub.publish(payload)
+        await (
+            self.store.drain()
+        )  # antrean writer penuh -> menunggu di sini = replay melambat (tanpa drop)
         return payload
 
     async def run(self) -> None:

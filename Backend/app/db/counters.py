@@ -37,3 +37,13 @@ def set_max(session: Session, name: str, value: int) -> int:
         )
     )
     return get_counter(session, name)
+
+
+def add(session: Session, name: str, amount: int) -> None:
+    """Tambah `amount` (>= 0) ke penghitung kumulatif (mis. writer_dropped)."""
+    if amount <= 0:
+        return
+    session.execute(insert(Counter).values(name=name, value=0).on_conflict_do_nothing())
+    session.execute(
+        update(Counter).where(Counter.name == name).values(value=Counter.value + amount)
+    )

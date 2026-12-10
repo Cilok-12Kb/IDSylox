@@ -53,6 +53,16 @@ class MockStore:
         self.hosts = build_hosts(self)
         self.alert_seq = len(self.alerts)
 
+    # Titik baca tunggal (ReplayStore menimpa dengan fallback DB): jangan memindai .alerts/.flows langsung.
+    def find_alert(self, alert_id: str) -> Json | None:
+        return next((a for a in self.alerts if a["id"] == alert_id), None)
+
+    def find_flow(self, flow_id: str) -> Json | None:
+        return next((f for f in self.flows if f["id"] == flow_id), None)
+
+    def extra_for(self, flow_id: str) -> Any:
+        return None  # data detail per flow hanya ada di ReplayStore
+
     def rand(self, a: float, b: float) -> float:
         return a + self.rng.random() * (b - a)
 

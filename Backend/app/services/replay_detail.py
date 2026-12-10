@@ -14,12 +14,15 @@ def build_replay_alert_detail(
     s: ReplayStore, alert_id: str, pipeline: InferencePipeline
 ) -> Json | None:
     """Probabilitas + classNames asli, vektor 736 fitur asli, ground truth, warnings, heuristik."""
-    alert = next((a for a in s.alerts if a["id"] == alert_id), None)
-    flow = alert and next((f for f in s.flows if f["id"] == alert["flowId"]), None)
-    ex = flow and s.extras.get(flow["id"])
+    alert = s.find_alert(alert_id)
+    flow = alert and s.find_flow(alert["flowId"])
+    ex = flow and s.extra_for(flow["id"])
     if not alert or not flow or not ex:
         return None
     art = s.art
+    mismatch = bool(
+        ex.model_sha256 and s.model_sha256 and ex.model_sha256 != s.model_sha256
+    )
     return {
         "alert": alert,
         "flow": flow,
@@ -27,9 +30,7 @@ def build_replay_alert_detail(
             {"name": c, "value": num(ex.raw[c], art.raw_dtypes[c] == "int64")}
             for c in art.raw_columns
         ],
-        "related": [
-            f for f in s.flows if f["srcIp"] == flow["srcIp"] and f["id"] != flow["id"]
-        ][:12],
+        "related": s.related_flows(flow),
         "prediction": {
             "flowId": flow["id"],
             "predictedClass": flow["predictedClass"],
@@ -42,6 +43,7 @@ def build_replay_alert_detail(
         "classNames": list(art.class_names),
         "groundTruth": ex.ground_truth,
         "warnings": ex.warnings,
+        "modelMismatch": mismatch,
         "source": "replay",
         "explanation": pipeline.explain_heuristic(ex.features),
     }

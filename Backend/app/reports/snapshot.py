@@ -16,14 +16,14 @@ def build_snapshot(
     store: Any, alert_id: str, pipeline: Any = None, ctx: Json | None = None
 ) -> AlertSnapshot | None:
     """None bila alert tidak ada. `ctx` (konteks LLM, tanpa ground truth) dipakai ulang bila sudah dibangun."""
-    alert = next((a for a in store.alerts if a["id"] == alert_id), None)
-    flow = alert and next((f for f in store.flows if f["id"] == alert["flowId"]), None)
+    alert = store.find_alert(alert_id)
+    flow = alert and store.find_flow(alert["flowId"])
     if alert is None or flow is None:
         return None
     ctx = ctx or build_alert_context(store, alert_id, pipeline)
     if ctx is None:
         return None
-    extra = (getattr(store, "extras", None) or {}).get(flow["id"])
+    extra = store.extra_for(flow["id"])
     art = getattr(store, "art", None)
     image, spec, truth = None, ImageSpec(), None
     if extra is not None and art is not None:
