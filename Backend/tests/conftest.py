@@ -62,9 +62,10 @@ def _users() -> None:
 
 @pytest.fixture(autouse=True)
 def _reset_limiter() -> None:
+    from app.llm.cache import answers
     from app.llm.history import histories
     from app.llm.providers import limiter as assistant_limiter
-    from app.llm.state import answers, last_error
+    from app.llm.state import last_error
 
     limiter.reset()
     confirm_limiter.reset()

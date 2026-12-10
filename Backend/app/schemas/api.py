@@ -45,6 +45,8 @@ class AssistantRequest(BaseModel):
     intent: Literal["explain", "mitigate", "false_positive", "free"] = "free"
     # True = abaikan cache jawaban (tombol Regenerate).
     regenerate: bool = False
+    # Bahasa UI untuk jawaban/template fallback/kunci cache. Nilai lain -> 422 (pesan tanpa echo nilai).
+    language: Literal["en", "id"] = "en"
     # Diterima demi kompatibilitas kontrak, tetapi DIABAIKAN: riwayat otoritatif ada di server.
     history: list[dict[str, str]] | None = Field(default=None, max_length=50)
 

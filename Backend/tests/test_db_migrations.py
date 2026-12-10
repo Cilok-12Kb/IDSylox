@@ -49,7 +49,7 @@ def test_fresh_db_gets_all_tables(engine: Engine) -> None:
     assert NEW_TABLES | {"users", "alembic_version"} <= tables
     with engine.connect() as c:
         version = c.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert version == "0002"
+    assert version == "0004"
 
 
 def test_migration_matches_orm_models(engine: Engine) -> None:
@@ -104,8 +104,9 @@ def test_user_delete_sets_null_on_chat_messages(engine: Engine) -> None:
         c.execute(text(USER_ROW))
         c.execute(
             text(
-                "INSERT INTO chat_messages (user_id,alert_id,author,content,created_at) "
-                "VALUES ('u','alert-1','user','hi','2026-01-01')"
+                "INSERT INTO chat_messages (user_id,ref_id,author,content,lang,cached,fallback,"
+                "truncated,out_of_scope_ip,created_at) "
+                "VALUES ('u','alert-1','user','hi','en',0,0,0,0,'2026-01-01')"
             )
         )
     with engine.begin() as c:

@@ -14,6 +14,8 @@ from app.llm.prompts import INTENTS
 
 Json = dict[str, Any]
 LAB = "[lab environment]"
+# Bahasa yang sudah punya set template sendiri (B4.6 menambah "id"); selain itu jatuh ke en.
+TEMPLATE_LANGS: dict[str, str] = {"en": "en", "id": "en"}
 SMALL_SUPPORT = 100
 
 
@@ -170,8 +172,13 @@ def template_answer(
     intent: str,
     pipeline: Any = None,
     ctx: Json | None = None,
+    lang: str = "en",
 ) -> str:
-    """Jawaban template untuk chat, mengikuti intent. `ctx` bisa diberikan agar tidak dibangun ulang."""
+    """Jawaban template untuk chat, mengikuti intent. `ctx` bisa diberikan agar tidak dibangun ulang.
+
+    `lang` memilih set template (en | id). Template berbahasa Indonesia dipindah ke app/i18n pada B4.6;
+    sampai saat itu semua bahasa memakai template en."""
+    lang = TEMPLATE_LANGS.get(lang, "en")
     if ctx is None and alert_id:
         ctx = build_alert_context(store, alert_id, pipeline)
     if ctx is None:

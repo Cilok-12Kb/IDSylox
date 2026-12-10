@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import sqlalchemy as sa
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -188,9 +189,11 @@ class IncidentAlert(Base):
 
 
 class ChatMessage(Base):
+    """Satu pesan dalam thread (user_id, ref_id). ref_id = alert/insiden (soft reference, tanpa FK)."""
+
     __tablename__ = "chat_messages"
     __table_args__ = (
-        Index("ix_chat_conv", "user_id", "alert_id", "id"),
+        Index("ix_chat_thread", "user_id", "ref_id", "id"),
         {"sqlite_autoincrement": True},
     )
 
@@ -198,24 +201,41 @@ class ChatMessage(Base):
     user_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey(FK_USER, ondelete="SET NULL"), nullable=True
     )
-    alert_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
-    author: Mapped[str] = mapped_column(String(8))  # "user" | "model"
+    ref_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    author: Mapped[str] = mapped_column(String(10))  # "user" | "assistant"
     content: Mapped[str] = mapped_column(Text)
     intent: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    lang: Mapped[str] = mapped_column(String(8))
     provider: Mapped[str | None] = mapped_column(String(20), nullable=True)
     model: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    cached: Mapped[bool] = mapped_column(Boolean, default=False)
+    fallback: Mapped[bool] = mapped_column(Boolean, default=False)
+    reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    truncated: Mapped[bool] = mapped_column(Boolean, default=False)
+    out_of_scope_ip: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Regenerate menandai pasangan lama (tidak dihapus): tidak tampil di riwayat default dan bukan konteks LLM.
+    superseded: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa.false()
+    )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
 
 
 class LlmAnswerCache(Base):
-    __tablename__ = "llm_answer_cache"
-    __table_args__ = (Index("ix_cache_expires", "expires_at"),)
+    """Cache jawaban LLM bersama semua akun. cache_key = sha256(versi prompt, intent, ref, lang, ...)."""
 
-    alert_id: Mapped[str] = mapped_column(String(40), primary_key=True)
-    intent: Mapped[str] = mapped_column(String(20), primary_key=True)
-    provider: Mapped[str] = mapped_column(String(20), primary_key=True)
-    model: Mapped[str] = mapped_column(String(80), primary_key=True)
-    lang: Mapped[str] = mapped_column(String(8), primary_key=True, default="")
+    __tablename__ = "llm_answer_cache"
+    __table_args__ = (
+        Index("ix_cache_expires", "expires_at"),
+        Index("ix_cache_ref", "ref_id"),
+    )
+
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    ref_id: Mapped[str] = mapped_column(String(40))
+    intent: Mapped[str] = mapped_column(String(20))
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str] = mapped_column(String(80))
+    lang: Mapped[str] = mapped_column(String(8))
+    prompt_version: Mapped[str] = mapped_column(String(24))
     text: Mapped[str] = mapped_column(Text)
     out_of_scope_ip: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

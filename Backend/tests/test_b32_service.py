@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
 from app.llm.budget import fit_prompt
+from app.llm.cache import answers
 from app.llm.context import prune_context
 from app.llm.fake import FakeLLMProvider
 from app.llm.prompts import ChatTurn, build_turns, estimate_tokens
-from app.llm.state import answers
 from app.main import app
 from tests.test_assistant_api import events, post
 
@@ -122,10 +122,10 @@ def test_truncated_and_fallback_are_not_cached(
     body = {"alertId": "alert-0001", "message": "x", "intent": "explain"}
     app.state.llm_provider = FakeLLMProvider(["terpotong"], finish_reason="length")
     assert events(post(analyst, body).text)[-1][1]["truncated"] is True
-    assert answers.get(("alert-0001", "explain", "fake", "fake-model")) is None
+    assert answers.count() == 0  # tidak ada yang tertulis (terpotong / fallback)
     app.state.llm_provider = FakeLLMProvider(fail_before="timeout")
     assert events(post(analyst, body).text)[-1][1]["fallback"] is True
-    assert answers.get(("alert-0001", "explain", "fake", "fake-model")) is None
+    assert answers.count() == 0  # tidak ada yang tertulis (terpotong / fallback)
 
 
 def test_context_sent_to_llm_has_no_ground_truth_or_secrets(

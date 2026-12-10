@@ -1,4 +1,7 @@
-import type { AssistantEvent, AssistantStatus, ChatIntent, FallbackReason, Incident } from '../types'
+import type {
+  AssistantEvent, AssistantStatus, ChatIntent, FallbackReason, HistoryPage, Incident,
+} from '../types'
+import { getLanguage, type AppLanguage } from '../theme/language'
 import { alerts, incidents } from '../mocks/alerts'
 import { buildAssistantReply, fullReport } from '../mocks/assistantReply'
 import { simulate } from './api'
@@ -52,6 +55,7 @@ export async function* streamAssistant(
   signal?: AbortSignal,
   intent: ChatIntent = 'free',
   regenerate = false,
+  language: AppLanguage = getLanguage(),
 ): AsyncGenerator<AssistantEvent> {
   if (USE_MOCK) {
     yield* mockStream(alertId, message)
@@ -61,7 +65,7 @@ export async function* streamAssistant(
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-    body: JSON.stringify({ alertId, message, intent, regenerate }),
+    body: JSON.stringify({ alertId, message, intent, regenerate, language }),
     signal,
   })
   if (res.status === 401) handleUnauthorized()
@@ -93,6 +97,15 @@ export async function* streamAssistant(
     }
   }
 }
+
+/**
+ * GET /assistant/history — the logged-in user's stored thread for one alert (oldest first). Pass the `seq` of the
+ * oldest loaded message as `before` for the previous page. Mock mode has no stored history.
+ */
+export const getAssistantHistory = (alertId: string | undefined, before?: number, limit = 50): Promise<HistoryPage> =>
+  USE_MOCK
+    ? Promise.resolve({ alertId: alertId ?? null, messages: [], hasMore: false })
+    : request<HistoryPage>('/assistant/history', { query: { alertId, before, limit } })
 
 /**
  * Persist an incident report: POST /incidents { alertId, report?, generate? }.

@@ -9,8 +9,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings, get_settings
@@ -164,6 +167,21 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "X-Confirm-Password"],
     )
     api = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        """422 standar FastAPI; khusus /assistant/chat nilai input TIDAK dipantulkan (hanya loc + msg + type)."""
+        errors = exc.errors()
+        if request.url.path.endswith("/assistant/chat"):
+            errors = [
+                {"type": e.get("type"), "loc": e.get("loc"), "msg": e.get("msg")}
+                for e in errors
+            ]
+        return JSONResponse(
+            status_code=422, content={"detail": jsonable_encoder(errors)}
+        )
 
     @api.get("/health", tags=["health"])
     def health() -> dict[str, Any]:

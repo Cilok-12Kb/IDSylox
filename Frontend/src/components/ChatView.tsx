@@ -7,6 +7,7 @@ import { QUICK_ACTIONS } from './chatActions'
 import { useAssistantStatus } from '../hooks/useAssistantStatus'
 import { useChatStream } from '../hooks/useChatStream'
 import { useFadeUp } from '../hooks/useFadeUp'
+import { useLanguage } from '../theme/language'
 import { createIncidentReport, createReport } from '../services'
 import type { ChatIntent, Incident } from '../types'
 import type { ReportLanguage } from '../types/reports'
@@ -25,10 +26,10 @@ interface Props {
  * (AI-generated or template) is read from the incident's own `reportMeta` and shown once in the header.
  */
 export function ChatView({ alertId, onReportSaved }: Props) {
-  const { messages, busy, send, regenerate, stop } = useChatStream(alertId)
+  const { messages, busy, send, regenerate, stop, loadingHistory, hasMore, loadOlder } = useChatStream(alertId)
+  const [language, setLanguage] = useLanguage()
   const [input, setInput] = useState('')
   const [incident, setIncident] = useState<Incident | null>(null)
-  const [reportLang, setReportLang] = useState<ReportLanguage>('en')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const { status } = useAssistantStatus()
@@ -54,7 +55,7 @@ export function ChatView({ alertId, onReportSaved }: Props) {
     try {
       // 1) make sure the incident exists (idempotent), 2) the server builds the structured report AND its PDF version.
       const inc = await createIncidentReport(alertId)
-      const item = await createReport(inc.id, reportLang)
+      const item = await createReport(inc.id, language)
       const merged: Incident = {
         ...inc, reportMeta: { aiGenerated: item.aiGenerated, model: item.model, fallback: !item.aiGenerated, reason: item.fallbackReason },
       }
@@ -74,7 +75,11 @@ export function ChatView({ alertId, onReportSaved }: Props) {
     <div className="flex h-full min-h-0 flex-col">
       {incident && <IncidentMarker incident={incident} />}
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-        {messages.length === 0 && (
+        {hasMore && (
+          <button type="button" onClick={() => void loadOlder()} className="mx-auto block min-h-11 rounded-full border border-line px-3 text-xs text-fg-2 hover:bg-hover">Load earlier messages</button>
+        )}
+        {loadingHistory && <p className="text-xs text-muted" aria-busy="true">Loading conversation…</p>}
+        {messages.length === 0 && !loadingHistory && (
           <div className="space-y-2 text-muted">
             <Sparkles className="text-fg" size={20} aria-hidden />
             <p>{alertId ? `Ask about alert ${alertId}.` : 'Open an alert and use “Analyze with AI” to give the assistant context.'}</p>
@@ -107,7 +112,7 @@ export function ChatView({ alertId, onReportSaved }: Props) {
           ))}
           {alertId && (
             <>
-              <select aria-label="Report language" value={reportLang} onChange={(e) => setReportLang(e.target.value as ReportLanguage)} className="min-h-11 glass-ctl px-2 text-xs text-fg">
+              <select aria-label="Report language" value={language} onChange={(e) => setLanguage(e.target.value as ReportLanguage)} className="min-h-11 glass-ctl px-2 text-xs text-fg">
                 <option value="en">EN</option>
                 <option value="id">ID</option>
               </select>

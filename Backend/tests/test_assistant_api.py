@@ -126,7 +126,7 @@ def test_history_separated_per_user_and_alert(
     ]  # tidak ada riwayat lintas user/alert
     post(analyst)
     assert len(fake.calls[-1][1]) == 3
-    assert len(histories.get("nobody", "alert-0001")) == 0
+    assert len(histories.get("nobody", "alert-0001")) == 0  # user lain: kosong
 
 
 def test_out_of_scope_ip_flag(analyst: TestClient, ai_on: None) -> None:

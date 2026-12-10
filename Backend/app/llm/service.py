@@ -1,4 +1,4 @@
-"""Orkestrasi asisten: konteks, cache, fallback template (per intent), dan stream SSE."""
+"""Orkestrasi asisten: konteks, cache (DB), fallback template (per intent + bahasa), riwayat (DB), stream SSE."""
 
 from __future__ import annotations
 
@@ -10,17 +10,46 @@ from typing import Any
 
 from app.llm.base import SAFE_MESSAGES, LLMError, LLMProvider, StreamInfo
 from app.llm.budget import fit_prompt
+from app.llm.cache import answers, make_cache_key
 from app.llm.context import allowed_ips, prune_context
 from app.llm.fallback import template_answer
-from app.llm.history import histories
-from app.llm.prompts import ChatTurn, build_turns
+from app.llm.history import TurnMeta, histories
+from app.llm.prompts import CANONICAL_QUESTIONS, ChatTurn, build_turns
 from app.llm.providers import charge_rate_limit, get_provider  # noqa: F401 - re-export untuk router/test
 from app.llm.sanitizer import out_of_scope_ips, strip_trailing_partial_ip
 from app.llm.sse_util import chunk_text, done_payload, sse
-from app.llm.state import CACHEABLE_INTENTS, answers, last_error
+from app.llm.state import CACHEABLE_INTENTS, last_error
 
 logger = logging.getLogger("idsylox.llm.service")
 Json = dict[str, Any]
+
+
+async def _db(fn: Any, *args: Any, **kw: Any) -> Any:
+    """Akses DB di thread (tidak memblokir event loop)."""
+    return await asyncio.to_thread(fn, *args, **kw)
+
+
+async def _save_turn(
+    user_id: str,
+    alert_id: str | None,
+    message: str,
+    answer: str,
+    meta: TurnMeta,
+    regenerate: bool,
+) -> None:
+    """Riwayat tidak boleh menggagalkan jawaban yang sudah terkirim: gagal simpan hanya dicatat."""
+    try:
+        await _db(
+            histories.add_turn,
+            user_id,
+            alert_id,
+            message,
+            answer,
+            meta,
+            regenerate=regenerate,
+        )
+    except Exception:
+        logger.warning("gagal menyimpan riwayat chat alert=%s", alert_id, exc_info=True)
 
 
 async def chat_stream(
@@ -36,6 +65,7 @@ async def chat_stream(
     regenerate: bool = False,
     store: Any = None,
     pipeline: Any = None,
+    language: str = "en",
 ) -> AsyncIterator[str]:
     """Hasilkan frame SSE: delta* lalu done, atau error. Fallback template (sesuai intent) bila AI tidak tersedia."""
     reportable = alert is not None
@@ -43,9 +73,27 @@ async def chat_stream(
     async def fallback(
         reason: str, retry_after: float | None = None
     ) -> AsyncIterator[str]:
-        text = template_answer(store, alert_id, intent, pipeline, ctx=context)
+        text = template_answer(
+            store, alert_id, intent, pipeline, ctx=context, lang=language
+        )
         for c in chunk_text(text):
             yield sse("delta", {"text": c})
+        # Template tidak masuk cache dan tidak menjadi konteks LLM, tetapi tampil di riwayat thread.
+        await _save_turn(
+            user_id,
+            alert_id,
+            message,
+            text,
+            TurnMeta(
+                intent=intent,
+                lang=language,
+                provider=provider.name if provider else None,
+                model=provider.model if provider else None,
+                fallback=True,
+                reason=reason,
+            ),
+            regenerate,
+        )
         yield sse(
             "done",
             done_payload(
@@ -62,12 +110,35 @@ async def chat_stream(
             yield frame
         return
 
-    key = (alert_id or "", intent, provider.name, provider.model)
-    if alert_id and intent in CACHEABLE_INTENTS and not regenerate:
-        hit = answers.get(key)
+    key = make_cache_key(
+        intent=intent,
+        ref_id=alert_id,
+        lang=language,
+        provider=provider.name,
+        model=provider.model,
+        question=message,
+    )
+    cacheable = bool(alert_id) and intent in CACHEABLE_INTENTS
+    if cacheable and not regenerate:
+        hit = await _db(answers.get, key)
         if hit is not None:
             for c in chunk_text(hit.text):
                 yield sse("delta", {"text": c})
+            await _save_turn(
+                user_id,
+                alert_id,
+                message,
+                hit.text,
+                TurnMeta(
+                    intent=intent,
+                    lang=language,
+                    provider=provider.name,
+                    model=hit.model,
+                    cached=True,
+                    out_of_scope_ip=hit.out_of_scope_ip,
+                ),
+                False,
+            )
             yield sse(
                 "done",
                 done_payload(
@@ -87,9 +158,16 @@ async def chat_stream(
             if (context is not None and level)
             else context
         )
-        return build_turns(hist, message, c, intent)
+        return build_turns(hist, question, c, intent, language)
 
-    history = histories.get(user_id, alert_id, provider.max_history_turns)
+    # Jawaban yang di-cache dipakai bersama SEMUA akun, jadi dibangun standalone: tanpa riwayat thread dan tanpa
+    # teks bebas pengguna. Riwayat hanya dipakai intent lain (free), yang tidak pernah di-cache.
+    question = CANONICAL_QUESTIONS[intent] if cacheable else message
+    history: list[ChatTurn] = (
+        []
+        if cacheable
+        else await _db(histories.get, user_id, alert_id, provider.max_history_turns)
+    )
     turns, steps = fit_prompt(
         provider.system_prompt, build, history, provider.fit_budget()
     )
@@ -115,7 +193,7 @@ async def chat_stream(
         if not parts:
             async for frame in fallback(exc.reason, exc.retry_after):
                 yield frame
-        else:  # jawaban parsial: jangan menempelkan template
+        else:  # jawaban parsial: jangan menempelkan template dan jangan disimpan/di-cache
             yield sse(
                 "error",
                 {
@@ -136,7 +214,6 @@ async def chat_stream(
 
     last_error.clear()
     full = "".join(parts)
-    histories.add_turn(user_id, alert_id, message, full)
     truncated = info.truncated
     stray: list[str] = []
     if not truncated:  # respons terpotong: guard IP DILEWATI (IP di ujung bisa terputus -> alarm palsu)
@@ -148,16 +225,49 @@ async def chat_stream(
                 len(stray),
                 alert_id,
             )
-        if alert_id:  # truncated tidak di-cache
-            answers.put(key, full, provider.model, bool(stray))
+    await _save_turn(
+        user_id,
+        alert_id,
+        message,
+        full,
+        TurnMeta(
+            intent=intent,
+            lang=language,
+            provider=provider.name,
+            model=provider.model,
+            truncated=truncated,
+            out_of_scope_ip=bool(stray),
+        ),
+        regenerate,
+    )
+    if (
+        cacheable and not truncated
+    ):  # hanya jawaban LLM yang valid & utuh; Regenerate menimpa
+        try:
+            await _db(
+                answers.put,
+                key,
+                ref_id=alert_id or "",
+                intent=intent,
+                provider=provider.name,
+                model=provider.model,
+                lang=language,
+                text=full,
+                out_of_scope_ip=bool(stray),
+            )
+        except Exception:
+            logger.warning(
+                "gagal menulis cache jawaban alert=%s", alert_id, exc_info=True
+            )
     first = (
         f"{info.first_token_sec:.2f}s" if info.first_token_sec is not None else "n/a"
     )
     logger.info(
-        "chat selesai alert=%s intent=%s provider=%s model=%s latency=%.2fs first_token=%s deltas=%d "
+        "chat selesai alert=%s intent=%s lang=%s provider=%s model=%s latency=%.2fs first_token=%s deltas=%d "
         "chars=%d words=%d finish=%s truncated=%s prompt=%s output=%s thoughts=%s",
         alert_id,
         intent,
+        language,
         provider.name,
         provider.model,
         time.monotonic() - started,

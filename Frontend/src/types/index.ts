@@ -236,6 +236,33 @@ export interface AssistantReply {
   reportable: boolean
 }
 
+/** One stored message of GET /assistant/history (a thread per user + alert). */
+export interface HistoryMessage {
+  id: string
+  /** Cursor for older pages (`before`). */
+  seq: number
+  author: ChatRole
+  content: string
+  timestamp: string
+  intent: ChatIntent | null
+  language: 'en' | 'id'
+  provider: LlmProviderName | null
+  model: string | null
+  cached: boolean
+  fallback: boolean
+  reason: FallbackReason | null
+  truncated: boolean
+  outOfScopeIp: boolean
+  /** Replaced by a Regenerate; only returned when asked for with includeSuperseded. */
+  superseded?: boolean
+}
+
+export interface HistoryPage {
+  alertId: string | null
+  messages: HistoryMessage[]
+  hasMore: boolean
+}
+
 /** Answer mode chosen by the UI (quick action), never guessed from the text. */
 export type ChatIntent = 'explain' | 'mitigate' | 'false_positive' | 'free'
 
