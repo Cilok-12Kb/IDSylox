@@ -14,6 +14,7 @@ from app.llm.cache import answers, make_cache_key
 from app.llm.context import allowed_ips, prune_context
 from app.llm.fallback import template_answer
 from app.llm.history import TurnMeta, histories
+from app.llm.numfmt import find_decimal_comma
 from app.llm.prompts import CANONICAL_QUESTIONS, ChatTurn, build_turns
 from app.llm.providers import charge_rate_limit, get_provider  # noqa: F401 - re-export untuk router/test
 from app.llm.sanitizer import out_of_scope_ips, strip_trailing_partial_ip
@@ -52,6 +53,22 @@ async def _save_turn(
         logger.warning("gagal menyimpan riwayat chat alert=%s", alert_id, exc_info=True)
 
 
+def _log_decimal_format(
+    text: str, intent: str, lang: str, alert_id: str | None
+) -> None:
+    """Peringatan bila jawaban LLM memakai desimal-koma. HANYA jumlah + intent + lang (isi jawaban tidak
+    dicatat); teks TIDAK diubah, karena delta sudah terkirim ke klien."""
+    n = len(find_decimal_comma(text))
+    if n:
+        logger.warning(
+            "jawaban LLM memuat %d desimal-koma intent=%s lang=%s alert=%s",
+            n,
+            intent,
+            lang,
+            alert_id,
+        )
+
+
 async def chat_stream(
     *,
     provider: LLMProvider | None,
@@ -71,10 +88,19 @@ async def chat_stream(
     reportable = alert is not None
 
     async def fallback(
-        reason: str, retry_after: float | None = None
+        reason: str,
+        retry_after: float | None = None,
+        daily_budget: bool = False,
     ) -> AsyncIterator[str]:
         text = template_answer(
-            store, alert_id, intent, pipeline, ctx=context, lang=language
+            store,
+            alert_id,
+            intent,
+            pipeline,
+            ctx=context,
+            lang=language,
+            reason=reason,
+            daily_budget=daily_budget,
         )
         for c in chunk_text(text):
             yield sse("delta", {"text": c})
@@ -191,7 +217,9 @@ async def chat_stream(
         )
         last_error.set(exc.reason, exc.retry_after)
         if not parts:
-            async for frame in fallback(exc.reason, exc.retry_after):
+            async for frame in fallback(
+                exc.reason, exc.retry_after, exc.detail == "daily_budget"
+            ):
                 yield frame
         else:  # jawaban parsial: jangan menempelkan template dan jangan disimpan/di-cache
             yield sse(
@@ -225,6 +253,7 @@ async def chat_stream(
                 len(stray),
                 alert_id,
             )
+    _log_decimal_format(full, intent, language, alert_id)
     await _save_turn(
         user_id,
         alert_id,

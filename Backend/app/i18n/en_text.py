@@ -34,7 +34,7 @@ TEXT: dict[str, str] = {
     "the dataset testbed. Display IP addresses and timestamps are not evidence.",
     "tpl_limits_sensor": "Class metrics come from the test set and can be unstable for small classes. TTL-based features "
     "depend on the dataset testbed.",
-    "lang_instruction": "Write every text field of the report in English. Write decimals with a dot (0.43).",
+    "lang_instruction": "Write every text field of the report in English. Write decimals with a dot (0.43). Write thousands with a space or no separator (135 622 or 135622), never a comma.",
     "reason_disabled": "AI is turned off",
     "reason_not_configured": "AI is not configured",
     "reason_local_unavailable": "local AI is not running",

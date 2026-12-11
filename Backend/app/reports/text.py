@@ -39,8 +39,12 @@ def plain(value: object, max_len: int = DEFAULT_MAX) -> str:
 
 
 def mono(value: object, max_len: int = 200) -> str:
-    """Nilai teknis (IP, port, nama fitur) dalam font mono."""
-    return f'<font name="{MONO}">{plain(value, max_len)}</font>'
+    """Nilai teknis (IP, port, nama fitur, angka) dalam font mono.
+
+    JetBrains Mono tidak punya glyph U+202F (spasi tipis pemisah ribuan): dipetakan ke U+00A0 yang ada di font
+    itu (lebar spasi biasa) dan juga tidak memutus baris."""
+    text = plain(value, max_len).replace("\u202f", "\u00a0")
+    return f'<font name="{MONO}">{text}</font>'
 
 
 def _ips_to_mono(escaped: str) -> str:

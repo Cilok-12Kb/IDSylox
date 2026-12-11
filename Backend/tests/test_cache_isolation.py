@@ -27,8 +27,8 @@ def blob(call: tuple[str, list[prompts.ChatTurn]]) -> str:
     return call[0] + "\n".join(t.text for t in call[1])
 
 
-def test_prompt_version_is_p3() -> None:
-    assert prompts.PROMPT_VERSION == "p3"
+def test_prompt_version_is_p4() -> None:
+    assert prompts.PROMPT_VERSION == "p4"  # naik karena aturan ribuan masuk prompt
 
 
 @pytest.mark.parametrize("intent", ["explain", "mitigate", "false_positive"])

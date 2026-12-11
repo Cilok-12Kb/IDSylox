@@ -46,9 +46,13 @@ def test_pdf_is_valid_and_has_required_sections() -> None:
 def test_template_badge_and_numbers_use_one_format() -> None:
     t = text_of(render_incident_pdf(report(), snap(), meta(ai=False)))
     assert "Template (AI unavailable)" in t and "AI-generated" not in t
+    flat = re.sub(
+        r"[\u00a0\u202f ]+", " ", t
+    )  # U+202F/U+00A0 boleh diekstrak sebagai spasi biasa
     assert (
-        "135,622" in t and "1,056" in t and "2,758" in t
-    )  # ribuan: koma di KEDUA bahasa
+        "135 622" in flat and "1 056" in flat and "2 758" in flat
+    )  # ribuan: spasi, bukan koma
+    assert "135,622" not in t and "1,056" not in t and "2,758" not in t
     assert "0.43" in t and "0.70" in t and "0,70" not in t
     assert (
         "src→dst" in t and "dst→src" in t and "↓" not in t and "↑" not in t
@@ -100,7 +104,15 @@ def test_en_and_id_dictionaries_have_identical_keys() -> None:
 
 def test_number_rules() -> None:
     assert num(0.43, "id") == num(0.43, "en") == "0.43"
-    assert integer(135622, "id") == integer(135622, "en") == "135,622"
+    assert (
+        integer(135622, "id") == integer(135622, "en") == "135\u202f622"
+    )  # U+202F, bukan koma
+    assert (
+        integer(999, "en") == "999"
+        and integer(1000, "id") == "1\u202f000"
+        and integer(0) == "0"
+    )
+    assert "," not in integer(12345678)
 
 
 def test_evaluation_section_only_for_replay() -> None:

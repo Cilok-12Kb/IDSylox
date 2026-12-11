@@ -31,7 +31,7 @@ TEXT: dict[str, str] = {
     "pada testbed dataset. IP tampilan dan timestamp bukan bukti.",
     "tpl_limits_sensor": "Metrik kelas berasal dari test set dan bisa tidak stabil untuk kelas kecil. Fitur berbasis TTL "
     "bergantung pada testbed dataset.",
-    "lang_instruction": "Tulis SEMUA bidang teks laporan dalam Bahasa Indonesia. Tulis desimal dengan TITIK (0.43), bukan koma.",
+    "lang_instruction": "Tulis SEMUA bidang teks laporan dalam Bahasa Indonesia. Tulis desimal dengan TITIK (0.43), bukan koma. Tulis ribuan dengan spasi atau tanpa pemisah (135 622 atau 135622), jangan koma.",
     "reason_disabled": "AI dimatikan",
     "reason_not_configured": "AI belum dikonfigurasi",
     "reason_local_unavailable": "AI lokal tidak berjalan",
