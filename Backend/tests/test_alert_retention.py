@@ -117,4 +117,4 @@ def test_protected_ids_come_from_one_function(engine: Engine) -> None:
         assert protected_alert_ids(s, []) == {"alert-0001"}  # dari tabel reports
         both = protected_alert_ids(s, [{"alertIds": ["alert-0009"]}, {"alertIds": []}])
     assert both == {"alert-0001", "alert-0009"}  # + insiden
-    assert incident_alert_ids(None) == set()
+    assert incident_alert_ids(s, None) == set()

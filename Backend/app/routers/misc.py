@@ -44,6 +44,17 @@ def notifications(_: CurrentUser, s: Store) -> list[Json]:
         return infra.notifications(s)
 
 
+def _search_incidents(s: Store, term: str) -> list[Json]:
+    repo = getattr(s, "incident_repo", None)
+    if repo is not None:
+        return repo.search(term, 4)  # type: ignore[no-any-return]
+    return [
+        i
+        for i in s.incidents
+        if term in f"{i['id']} {i['title']} {i['attackClass']}".lower()
+    ][:4]
+
+
 @router.get("/search", tags=["data"])
 def search(_: CurrentUser, s: Store, q: str = "") -> Json:
     term = q.strip().lower()
@@ -69,11 +80,7 @@ def search(_: CurrentUser, s: Store, q: str = "") -> Json:
                 if term
                 in f"{a['id']} {a['srcIp']} {a['dstIp']} {a['attackClass']} {a['dstPort']}".lower()
             ][:6],
-            "incidents": [
-                i
-                for i in s.incidents
-                if term in f"{i['id']} {i['title']} {i['attackClass']}".lower()
-            ][:4],
+            "incidents": _search_incidents(s, term),
             "ips": sorted(ips, key=lambda x: -x["alerts"])[:5],
         }
 

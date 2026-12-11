@@ -29,10 +29,8 @@ router = APIRouter(tags=["data"])
 async def dashboard(_: CurrentUser, s: Store) -> Json:
     mi = build_model_info()
     writer = getattr(s, "writer", None)
-    if (
-        writer is not None
-    ):  # agregat dibaca dari DB: pastikan data terbaru sudah ter-flush
-        await writer.flush_now()
+    if writer is not None:  # agregat dibaca dari DB: flush hanya bila ada yang menunggu
+        await writer.flush_if_pending()
 
     def build() -> Json:
         with s.lock:
@@ -167,7 +165,7 @@ async def _alerts_from_db(
 ) -> Json:
     """Filter, sort, paginasi, dan total dieksekusi di SQL. Alert baru yang belum ter-flush di-flush dulu
     (maks beberapa ms) supaya daftar konsisten dengan WS live."""
-    await s.writer.flush_now()
+    await s.writer.flush_if_pending()
 
     def run() -> Json:
         return page_alerts(

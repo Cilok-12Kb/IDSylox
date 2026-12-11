@@ -1,7 +1,9 @@
-"""Insiden (mock)."""
+"""Insiden. Mode replay/sensor: tabel `incidents` + `incident_alerts` (DB) adalah sumber kebenaran.
+Mode mock: tetap in-memory (data acak tidak dipersistenkan). Bentuk JSON sama di kedua mode."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Annotated
 
@@ -20,19 +22,32 @@ from app.mocks.assistant import full_report
 from app.mocks.store import MockStore
 from app.routers.common import Json, Store
 from app.schemas.api import IncidentCreate, IncidentPatch
+from app.services.incident_repo import IncidentRepo
 
 logger = logging.getLogger("idsylox.incidents")
 router = APIRouter(tags=["incidents"])
 
 
+def _repo(s: MockStore) -> IncidentRepo | None:
+    """Repo DB bila store dipersistenkan (replay/sensor); None = mode mock (memori)."""
+    return getattr(s, "incident_repo", None)  # type: ignore[no-any-return]
+
+
+def _missing(incident_id: str) -> HTTPException:
+    return HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
+
+
 @router.get("/incidents")
-def incidents(
+async def incidents(
     _: CurrentUser,
     s: Store,
     status: str | None = None,
     severity: str | None = None,
     attackClass: str | None = None,
 ) -> list[Json]:
+    repo = _repo(s)
+    if repo is not None:
+        return await asyncio.to_thread(repo.list, status, severity, attackClass)
     with s.lock:
         return [
             i
@@ -44,46 +59,63 @@ def incidents(
 
 
 @router.get("/incidents/{incident_id}")
-def incident_detail(incident_id: str, _: CurrentUser, s: Store) -> Json:
+async def incident_detail(incident_id: str, _: CurrentUser, s: Store) -> Json:
+    repo = _repo(s)
+    if repo is not None:
+        inc = await asyncio.to_thread(repo.get, incident_id)
+        if inc is None:
+            raise _missing(incident_id)
+        alerts = await asyncio.to_thread(repo.alerts_of, inc["alertIds"])
+        return {"incident": inc, "alerts": alerts}
     with s.lock:
         inc = next((i for i in s.incidents if i["id"] == incident_id), None)
         if inc is None:
-            raise HTTPException(
-                status_code=404, detail=f"Incident {incident_id} not found"
-            )
+            raise _missing(incident_id)
         ids = set(inc["alertIds"])
         return {"incident": inc, "alerts": [a for a in s.alerts if a["id"] in ids]}
 
 
 @router.patch("/incidents/{incident_id}")
-def patch_incident(
-    incident_id: str, body: IncidentPatch, _: CurrentUser, s: Store
+async def patch_incident(
+    incident_id: str, body: IncidentPatch, user: CurrentUser, s: Store
 ) -> Json:
+    repo = _repo(s)
+    if repo is not None:  # status + updated_by + updated_at -> DB
+        out = await asyncio.to_thread(
+            repo.set_status, incident_id, body.status, user.id
+        )
+        if out is None:
+            raise _missing(incident_id)
+        return out  # type: ignore[no-any-return]
     with s.lock:
         inc = next((i for i in s.incidents if i["id"] == incident_id), None)
         if inc is None:
-            raise HTTPException(
-                status_code=404, detail=f"Incident {incident_id} not found"
-            )
+            raise _missing(incident_id)
         inc["status"] = body.status
         return dict(inc)
 
 
 def _find(s: MockStore, alert_id: str) -> tuple[Json, Json | None, Json | None]:
     """(alert, laporan ai yang sudah ada, konteks) di bawah lock."""
+    repo = _repo(s)
     with s.lock:
-        a = next((x for x in s.alerts if x["id"] == alert_id), None)
+        a = s.find_alert(alert_id)
         if a is None:
             raise HTTPException(status_code=404, detail=f"Alert {alert_id} not found")
-        existing = next(
-            (
-                i
-                for i in s.incidents
-                if i.get("source") == "ai_report" and a["id"] in i["alertIds"]
-            ),
-            None,
+        alert = dict(a)
+        existing = (
+            repo.find_ai_report_for_alert(alert_id)
+            if repo is not None
+            else next(
+                (
+                    i
+                    for i in s.incidents
+                    if i.get("source") == "ai_report" and a["id"] in i["alertIds"]
+                ),
+                None,
+            )
         )
-        return dict(a), existing, build_alert_context(s, alert_id, runtime.pipeline)
+        return alert, existing, build_alert_context(s, alert_id, runtime.pipeline)
 
 
 async def _ai_report(
@@ -160,6 +192,11 @@ async def create_incident(
     )
     if body.generate:
         report_text, report_data, meta = await _ai_report(request, user.id, cfg, a, ctx)
+    repo = _repo(s)
+    if repo is not None:
+        return await _create_in_db(
+            repo, s, response, user.id, a, existing, report_text, report_data, meta
+        )
     with s.lock:
         current = next(
             (
@@ -217,3 +254,54 @@ async def create_incident(
         }
         s.incidents.insert(0, inc)
         return inc
+
+
+async def _create_in_db(
+    repo: IncidentRepo,
+    s: MockStore,
+    response: Response,
+    user_id: str,
+    alert: Json,
+    existing: Json | None,
+    report_text: str | None,
+    report_data: Json | None,
+    meta: Json,
+) -> Json:
+    """Buat/ganti insiden `ai_report` di DB. ID + incident_alerts + alerts.incident_id dalam SATU transaksi."""
+    writer = getattr(s, "writer", None)
+    if (
+        writer is not None
+    ):  # baris alert harus ada di DB (FK alerts.incident_id, incident_alerts)
+        await writer.flush_if_pending()
+    if existing is not None:
+        # Laporan template boleh diganti hasil AI (generate=true); id & status insiden dipertahankan.
+        if meta.get("fallback"):
+            response.status_code = 200
+            return existing
+        out = await asyncio.to_thread(
+            repo.replace_report,
+            existing["id"],
+            alert,
+            report_text,
+            report_data,
+            meta,
+            user_id,
+        )
+        response.status_code = 200
+        return out or existing
+    parent_mitre: list[Json] = []
+    if alert.get("incidentId"):
+        parent = await asyncio.to_thread(repo.get, alert["incidentId"])
+        parent_mitre = parent["mitre"] if parent else []
+    inc, created = await asyncio.to_thread(
+        repo.create_ai_report,
+        alert,
+        parent_mitre,
+        report_text or full_report(alert),
+        report_data,
+        meta,
+        user_id,
+    )
+    if not created:  # permintaan paralel sudah membuatnya
+        response.status_code = 200
+    return inc

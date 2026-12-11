@@ -69,6 +69,9 @@ class AlertWriter:
         self._task: asyncio.Task[None] | None = None
         self._stopping = False
         self._flushing = 0
+        self._write_lock = (
+            asyncio.Lock()
+        )  # satu penulisan pada satu waktu; juga penanda 'sedang menulis'
         self._pending: list[AlertRecord] = []
         self._first_at: float | None = None
         self.written = 0
@@ -132,6 +135,22 @@ class AlertWriter:
                 self._first_at = self._clock()
             self._pending.append(rec)
 
+    @property
+    def has_pending(self) -> bool:
+        """Ada baris di antrean/tertunda, atau penulisan sedang berjalan."""
+        return self.queued > 0 or self._write_lock.locked()
+
+    async def flush_if_pending(self) -> int:
+        """Flush paksa HANYA bila ada yang menunggu. Antrean kosong = tidak melakukan apa pun (hanya menunggu
+        penulisan yang sedang berjalan agar hasil query konsisten). Dipakai endpoint yang dipanggil pengguna;
+        feeder WS/dashboard berkala TIDAK memaksa flush (keterlambatan <= 1 dtk dapat diterima)."""
+        if self.queued == 0:
+            if self._write_lock.locked():
+                async with self._write_lock:
+                    pass
+            return 0
+        return await self.flush_now()
+
     async def flush_now(self) -> int:
         """Tulis semua yang tertunda (juga isi antrean) sekarang. Mengembalikan jumlah baris yang ditulis."""
         total = 0
@@ -147,6 +166,10 @@ class AlertWriter:
             self._flushing -= 1
 
     async def _write_async(self, batch: list[AlertRecord]) -> int:
+        async with self._write_lock:
+            return await self._write_locked(batch)
+
+    async def _write_locked(self, batch: list[AlertRecord]) -> int:
         loop = asyncio.get_running_loop()
         try:
             n, pruned = await loop.run_in_executor(self._pool, self._write_batch, batch)
@@ -225,7 +248,9 @@ class AlertWriter:
             return bool(res.rowcount)
 
     async def set_status(self, alert_id: str, status: str, user_id: str | None) -> bool:
-        await self.flush_now()  # baris alert harus sudah ada di DB
+        await (
+            self.flush_if_pending()
+        )  # baris alert harus sudah ada di DB (hanya bila masih tertunda)
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             self._pool, self.update_status, alert_id, status, user_id

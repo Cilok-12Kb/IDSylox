@@ -185,6 +185,10 @@ class AlertRepo:
     def __init__(self, session_factory: SessionFactory | None = None) -> None:
         self._sf = session_factory or default_session
 
+    @property
+    def session_factory(self) -> SessionFactory:
+        return self._sf
+
     def get_alert(self, alert_id: str) -> Json | None:
         with self._sf() as s:
             row = s.get(Alert, alert_id)

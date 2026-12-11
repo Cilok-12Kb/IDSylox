@@ -40,13 +40,18 @@ async def create_incident_report(
     user_name: str,
 ) -> Json:
     """Buat laporan (AI atau template bila AI tidak tersedia) lalu render PDF versi baru."""
+    irepo = getattr(s, "incident_repo", None)
+    inc = (
+        await asyncio.to_thread(irepo.get, incident_id)
+        if irepo is not None
+        else next((i for i in s.incidents if i["id"] == incident_id), None)
+    )
+    if inc is None:
+        raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
     with s.lock:
-        inc = next((i for i in s.incidents if i["id"] == incident_id), None)
-        if inc is None:
-            raise HTTPException(
-                status_code=404, detail=f"Incident {incident_id} not found"
-            )
-        alert = next((dict(a) for a in s.alerts if a["id"] in inc["alertIds"]), None)
+        alert = next(
+            (dict(a) for aid in inc["alertIds"] if (a := s.find_alert(aid))), None
+        )
         if alert is None:
             raise HTTPException(
                 status_code=404,
@@ -105,16 +110,26 @@ async def create_incident_report(
         }
 
     item: Json = await asyncio.to_thread(store.create, incident_id, build, user_id)
-    with (
-        s.lock
-    ):  # sinkronkan insiden (halaman Incident Detail memakai report/reportMeta)
+    meta_out: Json = {
+        "aiGenerated": ai,
+        "model": item["model"],
+        "provider": item["provider"],
+        "fallback": not ai,
+        "reason": item["fallbackReason"],
+    }
+    if (
+        irepo is not None
+    ):  # insiden di DB: report/reportMeta/latestReportId disinkronkan di sana
+        await asyncio.to_thread(
+            irepo.set_latest_report,
+            incident_id,
+            item["reportId"],
+            meta_out,
+            report_markdown(final),
+        )
+        return item
+    with s.lock:  # mode mock: sinkronkan insiden memori (Incident Detail memakai report/reportMeta)
         inc["report"] = report_markdown(final)
-        inc["reportMeta"] = {
-            "aiGenerated": ai,
-            "model": item["model"],
-            "provider": item["provider"],
-            "fallback": not ai,
-            "reason": item["fallbackReason"],
-        }
+        inc["reportMeta"] = meta_out
         inc["latestReportId"] = item["reportId"]
     return item

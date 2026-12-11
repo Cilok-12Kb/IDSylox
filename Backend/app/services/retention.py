@@ -1,8 +1,8 @@
 """Retensi alert yang dipersistenkan + penentuan alert terlindungi.
 
 `protected_alert_ids()` adalah SATU-SATUNYA tempat yang menentukan alert mana yang tidak boleh dihapus pruning.
-Sumbernya sekarang: tabel `reports` (kolom alert_id) + insiden yang ada di store memori (`alertIds`).
-B4.5 (insiden dipersistenkan) cukup mengganti `incident_alert_ids()` agar membaca tabel incident_alerts.
+Sumbernya: tabel `reports` (kolom alert_id) + tabel `incident_alerts` (insiden dipersistenkan di B4.5).
+Insiden itu sendiri tidak pernah dihapus retensi.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 from sqlalchemy import Integer, cast, delete, func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Alert, ChatMessage, Flow, Report
+from app.db.models import Alert, ChatMessage, Flow, IncidentAlert, Report
 from app.db.session import get_session_factory
 
 logger = logging.getLogger("idsylox.alerts.retention")
@@ -26,10 +26,12 @@ SessionFactory = Callable[[], Session]
 Clock = Callable[[], datetime]
 
 
-def incident_alert_ids(incidents: Iterable[dict[str, Any]] | None) -> set[str]:
-    """Alert yang dirujuk insiden. B4.5: ganti sumbernya ke tabel `incident_alerts`."""
-    out: set[str] = set()
-    for inc in incidents or ():
+def incident_alert_ids(
+    session: Session, extra: Iterable[dict[str, Any]] | None = None
+) -> set[str]:
+    """Alert yang dirujuk insiden: tabel `incident_alerts` (+ `extra` = insiden memori mode mock, bila ada)."""
+    out = {str(a) for a in session.scalars(select(IncidentAlert.alert_id).distinct())}
+    for inc in extra or ():
         out.update(str(a) for a in inc.get("alertIds", ()))
     return out
 
@@ -39,7 +41,7 @@ def protected_alert_ids(
 ) -> set[str]:
     """Alert yang TIDAK boleh dipangkas: dirujuk laporan (reports.alert_id) atau insiden."""
     ids = {str(a) for a in session.scalars(select(Report.alert_id).distinct()) if a}
-    return ids | incident_alert_ids(incidents)
+    return ids | incident_alert_ids(session, incidents)
 
 
 def _chunks(items: list[str]) -> Iterable[list[str]]:

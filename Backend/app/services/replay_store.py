@@ -30,6 +30,7 @@ from app.services.alert_repo import (
     build_record,
     traffic_only,
 )
+from app.services.incident_repo import IncidentRepo
 from app.services.replay_source import ReplayData
 from app.services.severity import NO_ALERT, severity_for
 from app.services.traffic import TrafficEvent, minute_key
@@ -101,7 +102,10 @@ class ReplayStore(MockStore):
         self.now = datetime.now(UTC)
         self.flows: list[Json] = []
         self.alerts: list[Json] = []
-        self.incidents: list[Json] = []  # korelasi insiden = fase berikutnya
+        self.incidents: list[
+            Json
+        ] = []  # tidak dipakai: insiden ada di DB (incident_repo)
+        self.incident_repo = IncidentRepo(repo.session_factory) if repo else None
         self.extras: dict[str, FlowExtra] = {}
         self.settings: Json = {
             "monitoredInterface": "vboxnet0",

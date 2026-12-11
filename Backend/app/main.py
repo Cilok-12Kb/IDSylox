@@ -29,6 +29,7 @@ from app.reports.importer import import_reports_index
 from app.routers import assistant, auth, data, incidents, misc, predict, reports, ws
 from app.services.alert_repo import AlertRepo
 from app.services.alert_writer import AlertWriter
+from app.services.incident_repo import seed_incident_seq
 from app.services.live import LiveHub, ReplayFeeder
 from app.services.model_info import validate_dataset_info
 from app.services.replay_resume import plan_resume
@@ -52,7 +53,6 @@ async def _start_replay(app: FastAPI, settings: Settings) -> None:
     writer = AlertWriter(
         retention_days=settings.alert_retention_days,
         max_rows=settings.alert_max_rows,
-        incidents=lambda: list(store.incidents),
         on_pruned=store.forget_alerts,
     )
     store.writer = writer
@@ -110,6 +110,17 @@ def _import_reports_index(settings: Settings) -> None:
         )
 
 
+def _seed_incident_seq() -> None:
+    """incident_seq >= nomor INC tertinggi yang dirujuk laporan/chat/insiden (ID lama tidak dipakai ulang)."""
+    try:
+        value = seed_incident_seq()
+        logger.info(
+            "incident_seq=%d (nomor insiden berikutnya INC-%04d)", value, value + 1
+        )
+    except Exception:
+        logger.exception("seed incident_seq gagal")
+
+
 def _start_llm_warmup(app: FastAPI, settings: Settings) -> asyncio.Task[None] | None:
     """Warm-up Ollama di background (num_predict=1). Gagal hanya dicatat; app tetap jalan."""
     if settings.llm_provider != "ollama" or not settings.llm_configured:
@@ -124,6 +135,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()  # gagal start bila SECRET_KEY kosong di prod
     init_db()
     _import_reports_index(settings)
+    _seed_incident_seq()
     app.state.hub = LiveHub()
     app.state.store = MockStore(art.class_names())
     app.state.live_info = None

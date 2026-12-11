@@ -115,6 +115,9 @@ def build_hosts(s: MockStore) -> list[Json]:
 
 
 def notifications(s: MockStore) -> list[Json]:
+    repo = getattr(s, "incident_repo", None)
+    if repo is not None:  # insiden dipersistenkan: baca dari DB
+        return repo.notifications()  # type: ignore[no-any-return]
     return [
         {
             "id": f"ntf-{i + 1}",
